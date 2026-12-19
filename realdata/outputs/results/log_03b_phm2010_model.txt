@@ -46,16 +46,29 @@ XGBoost          214.0     493.0       0     214       56.59
 9        165            5     285.0     431.0                43           70       33.87
 10       165           10     471.0     811.0                39           81       41.92
 11       165           20     861.0    1571.0                39           81       45.19
-   cutter                    policy  change_at_cut  true_life  life_used_pct  worn_cuts  margin_um
-0       1            fixed interval            221        271      81.549815          0   0.000000
-1       1           condition-based            251        271      92.619926          0   0.000000
-2       1  condition-based + margin            215        271      79.335793          0  29.824823
-3       4            fixed interval            221        266      83.082707          0   0.000000
-4       4           condition-based            263        266      98.872180          0   0.000000
-5       4  condition-based + margin            193        266      72.556391          0  25.327372
-6       6            fixed interval            266        221     100.000000         45   0.000000
-7       6           condition-based            265        221     100.000000         44   0.000000
-8       6  condition-based + margin            112        221      50.678733          0  17.737997
+   limit_um  cutter                    policy  change_at_cut  true_life  life_used_pct  worn_cuts  margin_um
+0       150       1            fixed interval            221        271      81.549815          0   0.000000
+1       150       1           condition-based            251        271      92.619926          0   0.000000
+2       150       1  condition-based + margin            215        271      79.335793          0  29.824823
+3       150       4            fixed interval            221        266      83.082707          0   0.000000
+4       150       4           condition-based            263        266      98.872180          0   0.000000
+5       150       4  condition-based + margin            193        266      72.556391          0  25.327372
+6       150       6            fixed interval            266        221     100.000000         45   0.000000
+7       150       6           condition-based            265        221     100.000000         44   0.000000
+8       150       6  condition-based + margin            112        221      50.678733          0  17.737997
+    limit_um                    policy  worn_cuts  life_used_pct
+0        120           condition-based         24           83.2
+1        120  condition-based + margin          0           35.5
+2        120            fixed interval         43           79.6
+3        135           condition-based         51           92.4
+4        135  condition-based + margin          0           57.2
+5        135            fixed interval         47           86.4
+6        150           condition-based         44           97.2
+7        150  condition-based + margin          0           67.5
+8        150            fixed interval         45           88.2
+9        165           condition-based         79           95.0
+10       165  condition-based + margin         31           87.9
+11       165            fixed interval         44           87.6
     saved  figures/phm2010_shap.png + .pdf
 Force                0.532
 Vibration            0.455

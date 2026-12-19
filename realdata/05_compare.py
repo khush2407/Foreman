@@ -42,7 +42,7 @@ rows = [
          validation="Official train/test split; threshold from training OOF only",
          main_result=f"{sc['best_model']} test PR-AUC {scm.loc[sc['best_model'],'test_pr_auc']:.3f}; "
                      f"challenge cost {scm.loc[sc['best_model'],'cost_at_opt']:,.0f} "
-                     f"(IDA 2016 winner 9,920)",
+                     f"(5 other seeds 8,050-10,610; IDA 2016 winner 9,920)",
          leakage_or_split="Missing-value count is a real signal (29 vs 14 per row)",
          threshold=f"{scm.loc[sc['best_model'],'saving_vs_050_pct']:.0f}% cheaper than 0.50 "
                    f"(95% CI {100*sc['saving_ci'][0]:.0f}-{100*sc['saving_ci'][1]:.0f}%)"),
@@ -51,7 +51,7 @@ rows = [
          validation="Leave-one-failure-out, 24 h purge; threshold from other failures",
          main_result=f"Isolation Forest caught {int(mt_base.loc['IsolationForest','detected'])}/4, "
                      f"median {abs(mt_base.loc['IsolationForest','median_lead_h'])*60:.0f} min after onset, "
-                     f"{mt_base.loc['IsolationForest','fa_per_week']:.1f} false alarms/week; "
+                     f"{int(mt_base.loc['IsolationForest','false_alarms'])} false alarms in 30 weeks; "
                      f"supervised XGBoost {int(mt_sum.loc['XGBoost','detected'])}/4",
          leakage_or_split="Only 4 events: supervised models cannot learn early warning",
          threshold="Event-level cost (miss = 50 checks) picked on training failures"),

@@ -147,7 +147,31 @@ imp = shap_plots(fitted["XGBoost"], Xt, feats, "scania_shap", "Scania APS - SHAP
 imp.to_csv(RES / "scania_shap_importance.csv", header=["mean_abs_shap"])
 top10_share = float(imp.head(10).sum() / imp.sum())
 
+# ── robustness: does the result depend on the random seed? ───────────────
+from xgboost import XGBClassifier
+seed_rows = []
+for sd in range(5):
+    m = clone_model(models["XGBoost"]).set_params(random_state=sd)
+    o = np.zeros(len(y))
+    for a, b in StratifiedKFold(5, shuffle=True, random_state=sd).split(X, y):
+        o[b] = clone_model(m).fit(X.iloc[a], y[a]).predict_proba(X.iloc[b])[:, 1]
+    t, _ = best_threshold(y, o, C_FN, C_FP)
+    p = clone_model(m).fit(X, y).predict_proba(Xt)[:, 1]
+    seed_rows.append(dict(seed=sd, threshold=t, test_pr_auc=scores(yt, p)["pr_auc"],
+                          cost_opt=total_cost(yt, p, t, C_FN, C_FP),
+                          cost_050=total_cost(yt, p, .5, C_FN, C_FP)))
+seeds = pd.DataFrame(seed_rows); seeds["saving_pct"] = 100 * (1 - seeds.cost_opt / seeds.cost_050)
+seeds.to_csv(RES / "scania_seed_stability.csv", index=False)
+print(seeds.round(3).to_string())
+
+# ── data for the app's interactive threshold explorer ─────────────────────
+APP = RES.parent / "app"; APP.mkdir(exist_ok=True)
+pd.DataFrame({"y": yt, "p_xgb": test_p["XGBoost"].round(5), "p_rf": test_p["RandomForest"].round(5),
+              "p_lr": test_p["LogReg"].round(5)}).to_csv(APP / "scania_test_scores.csv.gz", index=False)
+
 write_json(dict(clean=clean_info, missing_per_row={"neg": mr[0], "pos": mr[1]},
                 best_model=best, threshold=tb, cost_opt_ci=ci_opt, cost_050_ci=ci_05,
                 saving_ci=ci_sav, pr_auc_ci=ci_ap, shap_top10_share=top10_share,
+                seed_stability=dict(saving_min=seeds.saving_pct.min(), saving_max=seeds.saving_pct.max(),
+                                    cost_min=seeds.cost_opt.min(), cost_max=seeds.cost_opt.max()),
                 results=res.to_dict("records")), "scania_summary.json")

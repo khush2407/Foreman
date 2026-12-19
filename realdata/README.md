@@ -11,6 +11,7 @@ checked against real machines.
 | `03a_phm2010_features.py` / `03b_phm2010_model.py` | PHM 2010 CNC milling, 3 cutters × 315 cuts at 50 kHz ([PHM Society](https://phmsociety.org/?p=4694), [Kaggle mirror](https://www.kaggle.com/datasets/rabahba/phm-data-challenge-2010)) | Tool-wear estimation on an unseen tool, split leakage, tool-change policy |
 | `04_ai4i_same_harness.py` | AI4I 2020 | The original study re-run under the same harness (leakage and nested-threshold checks) |
 | `05_compare.py` | all four | Cross-dataset table and figures |
+| `06_workorder_eval.py` | AI4I | Blinded rating study of the AI work orders (Claude vs the built-in writer) plus automatic grounding checks |
 | `common.py` | – | Shared models, metrics, thresholds, bootstrap CIs, figure style |
 
 ## Protocol (same for every dataset)
@@ -25,12 +26,27 @@ checked against real machines.
 
 | Dataset | Result |
 |---|---|
-| Scania APS | XGBoost test PR-AUC 0.927. Threshold chosen on training data: cost 8,660 vs 25,860 at 0.50 (**67% lower**, 95% CI 53-76%). IDA 2016 challenge winner: 9,920. |
-| MetroPT-3 | Isolation Forest caught **4 of 4** air leaks, median 40 min after onset, 0.8 false alarms a week. Supervised XGBoost (trained on 3 failures) caught 3 of 4. No model gave hours of warning. |
+| Scania APS | XGBoost test PR-AUC 0.927. Threshold chosen on training data: cost 8,660 vs 25,860 at 0.50 (**67% lower**, 95% CI 53-76%). Across 5 seeds: cost 8,050-10,610 (60-67% lower than 0.50), level with the IDA 2016 winner (9,920). |
+| MetroPT-3 | Isolation Forest caught **4 of 4** air leaks, median 40 min after onset, 20 false alarms in 30 weeks (about 0.7 a week). Supervised XGBoost (trained on 3 failures) caught 3 of 4. No model gave hours of warning. |
 | PHM 2010 | Wear RMSE **22.5 µm on an unseen cutter**; a random split reports 2.6 µm (8.7x too optimistic). Force and vibration carry 99% of SHAP weight. A margin learned from the training cutters gives 0 cuts with a worn tool vs 45 for a fixed interval. |
 | AI4I 2020 | Leakage columns lift PR-AUC 0.889 → 0.976. Nested threshold: cost 73.9% below run-to-failure. |
 
-Full table: `outputs/results/cross_dataset_summary.md`.
+Full table: `outputs/results/cross_dataset_summary.md`. How these compare with published
+work on the same data: `outputs/results/literature_benchmarks.md`.
+
+Robustness: `scania_seed_stability.csv` (5 random seeds) and
+`phm2010_policy_by_limit.csv` (tool-change policy at wear limits of 120-165 µm).
+
+## Work-order rating study
+
+```bash
+export ANTHROPIC_API_KEY=...            # same key the app uses
+python3 06_workorder_eval.py generate   # 24 real cycles x 2 writers -> eval/rating_sheet.csv
+# each rater fills the 1-5 columns and saves a copy as eval/ratings_<name>.csv
+python3 06_workorder_eval.py score      # -> eval/results.md (means, Cohen's kappa, grounding checks)
+```
+
+Give raters only `rating_sheet.csv`; `key.csv` says which writer produced each order.
 
 ## Rerun
 

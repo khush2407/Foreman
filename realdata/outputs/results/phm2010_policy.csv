@@ -1,10 +1,10 @@
-cutter,policy,change_at_cut,true_life,life_used_pct,worn_cuts,margin_um
-1,fixed interval,221,271,81.54981549815498,0,0.0
-1,condition-based,251,271,92.619926199262,0,0.0
-1,condition-based + margin,215,271,79.33579335793358,0,29.82482317184159
-4,fixed interval,221,266,83.0827067669173,0,0.0
-4,condition-based,263,266,98.87218045112782,0,0.0
-4,condition-based + margin,193,266,72.55639097744361,0,25.327371539595184
-6,fixed interval,266,221,100.0,45,0.0
-6,condition-based,265,221,100.0,44,0.0
-6,condition-based + margin,112,221,50.678733031674206,0,17.737997042604178
+limit_um,cutter,policy,change_at_cut,true_life,life_used_pct,worn_cuts,margin_um
+150,1,fixed interval,221,271,81.54981549815498,0,0.0
+150,1,condition-based,251,271,92.619926199262,0,0.0
+150,1,condition-based + margin,215,271,79.33579335793358,0,29.82482317184159
+150,4,fixed interval,221,266,83.0827067669173,0,0.0
+150,4,condition-based,263,266,98.87218045112782,0,0.0
+150,4,condition-based + margin,193,266,72.55639097744361,0,25.327371539595184
+150,6,fixed interval,266,221,100.0,45,0.0
+150,6,condition-based,265,221,100.0,44,0.0
+150,6,condition-based + margin,112,221,50.678733031674206,0,17.737997042604178

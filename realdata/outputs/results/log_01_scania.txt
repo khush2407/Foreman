@@ -39,4 +39,10 @@ best=XGBoost  cost@opt CI (6069.75, 11890.5)  cost@0.5 CI (19288.5, 33421.5)  sa
     saved  figures/scania_cost_curve.png + .pdf
     saved  figures/scania_calibration.png + .pdf
     saved  figures/scania_shap.png + .pdf
+   seed  threshold  test_pr_auc  cost_opt  cost_050  saving_pct
+0     0      0.035        0.926   10150.0   25830.0      60.705
+1     1      0.035        0.928   10260.0   25810.0      60.248
+2     2      0.030        0.928    8050.0   24330.0      66.913
+3     3      0.040        0.927   10610.0   26810.0      60.425
+4     4      0.040        0.925   10390.0   25860.0      59.822
     saved  results/scania_summary.json

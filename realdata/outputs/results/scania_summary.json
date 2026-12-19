@@ -35,6 +35,12 @@
     0.946054823148144
   ],
   "shap_top10_share": 0.3725641369819641,
+  "seed_stability": {
+    "saving_min": 59.822119102861556,
+    "saving_max": 66.91327579120427,
+    "cost_min": 8050.0,
+    "cost_max": 10610.0
+  },
   "results": [
     {
       "model": "LogReg",

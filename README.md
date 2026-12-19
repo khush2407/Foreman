@@ -20,8 +20,8 @@ Predicts machine failure from six sensor readings, explains which reading caused
 
 ## Real-data validation (Scania APS, MetroPT-3, PHM 2010)
 
-- Scania APS (official test set, operator's costs): cost-optimal threshold cuts cost 67% vs 0.50 (95% CI 53-76%); total 8,660 vs 9,920 for the IDA 2016 winner
-- MetroPT-3 (4 real air-leak failures): Isolation Forest caught all 4, median 40 min after onset, 0.8 false alarms a week
+- Scania APS (official test set, operator's costs): cost-optimal threshold cuts cost 67% vs 0.50 (95% CI 53-76%); level with the IDA 2016 challenge winner (8,050-10,610 across seeds vs 9,920)
+- MetroPT-3 (4 real air-leak failures): Isolation Forest caught all 4, median 40 min after onset, 20 false alarms in 30 weeks (about 0.7 a week)
 - PHM 2010 (3 cutters run to wear): wear RMSE 22.5 µm on an unseen cutter; a random split reports 2.6 µm, 8.7x too optimistic
 
 ## Run it locally

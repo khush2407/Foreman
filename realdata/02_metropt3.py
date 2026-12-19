@@ -214,6 +214,7 @@ print(res.round(2).to_string()); print(summ.round(2).to_string())
 #    plain operator rule (compressor loaded non-stop for 30+ minutes) ───────
 ifr = []
 y6, _ = label(W.index, LEAD_H)
+iso_score = np.full(len(W), np.nan); iso_thr = np.full(len(W), np.nan)
 for s in range(4):
     te = seg == s
     seg_start, seg_end = W.index[te].min(), W.index[te].max()
@@ -222,6 +223,7 @@ for s in range(4):
     iso = IsolationForest(n_estimators=300, contamination="auto", random_state=SEED).fit(W.loc[tr, feats])
     s_tr = -iso.score_samples(W.loc[trall, feats]); s_te = -iso.score_samples(W.loc[te, feats])
     t = pick_threshold(W.index[trall], s_tr, LEAD_H, [q for q in range(4) if q != s])
+    iso_score[te] = s_te; iso_thr[te] = t
     for name, sc, thr in [("IsolationForest", s_te, t),
                           ("Rule: loaded >= 30 min", W.loc[te, "max_loaded_run_min"].values, 30.0)]:
         e = event_eval(W.index[te], sc, thr, LEAD_H, [s])
@@ -238,6 +240,20 @@ base_summ = ifr.groupby("model").agg(detected=("detected", "sum"),
                                      window_pr_auc=("window_pr_auc", "mean"))
 base_summ["cost"] = C_MISS * (4 - base_summ.detected) + C_FA * base_summ.false_alarms
 print(base_summ.round(2).to_string())
+
+# ── data for the app's failure timeline ───────────────────────────────────
+APP = RES.parent / "app"; APP.mkdir(exist_ok=True)
+xthr = res[res.model == "XGBoost"].set_index("test_failure").threshold
+pd.DataFrame({"time": W.index.strftime("%Y-%m-%d %H:%M"), "segment": seg + 1, "label": y6,
+              "xgb": np.round(oof["XGBoost"], 4), "xgb_thr": [round(xthr[s_ + 1], 4) for s_ in seg],
+              "iso": np.round(iso_score, 4), "iso_thr": np.round(iso_thr, 4),
+              "loaded_run_min": W["max_loaded_run_min"].round(1).values,
+              "oil_temp": W["Oil_temperature_mean"].round(2).values,
+              "motor_current": W["Motor_current_mean"].round(3).values,
+              "reservoir_bar": W["Reservoirs_mean"].round(3).values}
+             ).to_csv(APP / "metropt3_scores.csv.gz", index=False)
+FAILURES.assign(start=FAILURES.start.dt.strftime("%Y-%m-%d %H:%M"),
+                end=FAILURES.end.dt.strftime("%Y-%m-%d %H:%M")).to_csv(APP / "metropt3_failures.csv", index=False)
 
 # ── lead-window sensitivity (XGBoost) ─────────────────────────────────────
 sens = []

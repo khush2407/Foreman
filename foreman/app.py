@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 import streamlit as st
+import altair as alt
 
 from foreman.engine import (predict, what_if, load, example_cases, score_many,
                             component_mode, fmt, QUALITY, READING_LABELS)
@@ -25,6 +26,8 @@ from foreman.knowledge import retrieve
 from foreman import schematic
 from foreman import reliability as rel
 from foreman import plant
+from foreman import ui
+from foreman import realworld as rw
 
 # Hosted on Streamlit Community Cloud the app starts from the repository
 # root, not this folder. Move here so data/ and models/ resolve the same way
@@ -42,7 +45,7 @@ try:
 except Exception:
     pass
 
-st.set_page_config(page_title="Foreman", page_icon="🔧", layout="wide")
+st.set_page_config(page_title="Foreman · AI predictive maintenance", page_icon="🔧", layout="wide")
 
 # ── optional access gate (hosted version) ────────────────────────────────
 # Set APP_PASSWORD in the app's Secrets to stop strangers from spending the
@@ -60,48 +63,12 @@ if _pw and not st.session_state.get("unlocked"):
     st.stop()
 
 # ── styling ───────────────────────────────────────────────────────────────
-st.markdown("""
-<style>
-  .block-container { padding-top: 3.2rem; max-width: 1280px; }
-  h1, h2, h3 { letter-spacing: -.01em; }
-  .fm-title { font-size: 2.1rem; font-weight: 700; margin-bottom: .1rem; }
-  .fm-sub { color: #6C7A85; font-size: .95rem; margin-bottom: 1.4rem; }
-  .fm-card { border: 1px solid rgba(128,144,152,.28); border-radius: 5px;
-             padding: 15px 17px; height: 100%; }
-  .fm-lab { font-family: ui-monospace, monospace; font-size: .68rem;
-            letter-spacing: .09em; text-transform: uppercase;
-            color: #0E7C7B; margin-bottom: .55rem; }
-  .fm-wo { font-family: ui-monospace, "IBM Plex Mono", monospace;
-           font-size: .80rem; line-height: 1.6;
-           border: 1px solid rgba(128,144,152,.28); border-radius: 5px;
-           padding: 14px 17px; }
-  .fm-wo-h { font-weight: 700; color: #0E7C7B; letter-spacing: .05em;
-             margin-top: .15rem; }
-  .fm-wo-gap { height: .7rem; }
-  .fm-tier { display: inline-block; padding: 5px 13px; border-radius: 3px;
-             font-weight: 700; font-size: .92rem; }
-  .fm-bar-row { display: flex; align-items: center; gap: 9px;
-                margin-bottom: 7px; font-size: .81rem; }
-  .fm-bar-name { width: 172px; flex-shrink: 0; text-align: right;
-                 color: #55666E; }
-  .fm-bar-track { flex: 1; height: 17px; position: relative;
-                  background: rgba(128,144,152,.12); border-radius: 2px; }
-  .fm-bar-fill { position: absolute; top: 0; height: 100%; border-radius: 2px; }
-  .fm-bar-val { width: 118px; flex-shrink: 0; white-space: nowrap;
-                font-family: ui-monospace, monospace; font-size: .74rem;
-                color: #6C7A85; }
-  .fm-flag { font-size: .82rem; padding: 7px 11px; border-radius: 3px;
-             margin-bottom: 6px; background: rgba(194,87,24,.10);
-             border-left: 3px solid #C2571A; }
-  .fm-src { font-size: .74rem; color: #6C7A85; margin-top: .5rem; }
-  .fm-rc { font-size: .84rem; padding: 8px 11px; border-radius: 3px;
-           margin-bottom: 6px; border-left: 3px solid #2C6FAF;
-           background: rgba(44,111,175,.08); }
-  .fm-rc-k { font-family: ui-monospace, monospace; font-size: .66rem;
-             letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-  div[data-testid="stMetricValue"] { font-size: 1.9rem; }
-</style>
-""", unsafe_allow_html=True)
+st.markdown(ui.CSS, unsafe_allow_html=True)
+
+
+def chart(c, height=None):
+    """Altair chart in the Foreman theme, full width."""
+    st.altair_chart(c.properties(height=height) if height else c, width="stretch", theme=None)
 
 
 # ── example cases: typical rows from the real dataset ────────────────────
@@ -143,20 +110,26 @@ if "case" not in st.session_state:
     load_case()
 
 # ── header ────────────────────────────────────────────────────────────────
-left, right = st.columns([3, 1])
-with left:
-    st.markdown('<div class="fm-title">Foreman</div>', unsafe_allow_html=True)
-    st.markdown('<div class="fm-sub">Predicts machine failure, says which '
-                'component and why, and writes the work order.</div>',
-                unsafe_allow_html=True)
-with right:
-    has_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
-    st.caption("Assistant: **Claude**" if has_key
-               else "Assistant: **built-in writer**  \n`ANTHROPIC_API_KEY` not set")
+has_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
+REAL = rw.available()
+if REAL:
+    _S = rw.summaries()
+    _sc = pd.DataFrame(_S["scania"]["results"]).set_index("model").loc[_S["scania"]["best_model"]]
+    _iso = [b for b in _S["metro"]["baselines"] if b["model"] == "IsolationForest"][0]
+    KPIS = [("76%", "lower maintenance cost than run-to-failure (AI4I)"),
+            ("91%", "of failures caught at the cost-optimal alarm"),
+            (f"{_sc['saving_vs_050_pct']:.0f}%", "cost cut on 16,000 real Scania trucks"),
+            (f"{_iso['detected']}/4", "real metro air leaks detected (MetroPT-3)")]
+else:
+    KPIS = [("76%", "lower maintenance cost than run-to-failure"), ("91%", "of failures caught"),
+            ("179 min", "best age to change the tool"), ("+62%", "line output with a standby machine")]
+st.markdown(ui.hero(KPIS, "Claude" if has_key else "built-in writer"), unsafe_allow_html=True)
 
-tab_one, tab_batch, tab_rel, tab_dem, tab_line, tab_about = st.tabs(
-    ["Single cycle", "Score a shift", "Reliability", "Demand & spares",
-     "Production line", "How it works"])
+tab_one, tab_real, tab_batch, tab_rel, tab_dem, tab_line, tab_about = st.tabs(
+    [":material/precision_manufacturing: Single cycle", ":material/verified: Real-world proof",
+     ":material/table_view: Score a shift", ":material/monitoring: Reliability",
+     ":material/inventory_2: Demand & spares", ":material/conveyor_belt: Production line",
+     ":material/info: How it works"])
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -164,7 +137,8 @@ tab_one, tab_batch, tab_rel, tab_dem, tab_line, tab_about = st.tabs(
 # ══════════════════════════════════════════════════════════════════════════
 with tab_one:
     with st.sidebar:
-        st.markdown("### Sensor readings")
+        st.markdown("#### :material/sensors: Sensor readings")
+        st.caption("Pick a real cycle from the data, then move any slider.")
         st.selectbox("Load an example", list(CASES.keys()), key="case",
                      on_change=load_case)
         c = CASES[st.session_state["case"]]
@@ -182,12 +156,12 @@ with tab_one:
                      for k, col in SLIDERS.items())
         if edited:
             st.caption("Edited from the example.")
-            st.button("Reset to example", on_click=load_case)
+            st.button("Reset to example", on_click=load_case, icon=":material/restart_alt:")
 
         st.divider()
         use_llm = st.toggle("Use Claude to write the order", value=has_key,
                             disabled=not has_key)
-        st.caption("Move any slider and everything below re-scores.")
+        st.caption("Everything on the page re-scores as you move a slider.")
 
     row = {
         "Type_encoded": q, "Air temperature [K]": air,
@@ -196,174 +170,443 @@ with tab_one:
     }
     p = predict(row)
     risk, tier = p["risk"], p["tier"]
+    alarm = load()["kb"]["policy"]["tiers"][1]["max_risk"]
 
-    TONE = {"none": ("#0E7C7B", "rgba(14,124,123,.13)"),
-            "low":  ("#B07A12", "rgba(176,122,18,.14)"),
-            "high": ("#C2571A", "rgba(194,87,24,.14)")}
-    fg, bg = TONE[tier["urgency"]]
+    TONE = {"none": (ui.TEAL_D, "rgba(15,157,143,.12)", ":material/check_circle:"),
+            "low":  ("#B45309", "rgba(217,119,6,.13)", ":material/schedule:"),
+            "high": (ui.RED, "rgba(193,54,47,.12)", ":material/warning:")}
+    fg, bg, _ico = TONE[tier["urgency"]]
 
-    # ── top row: risk, tier, derived values ──────────────────────────────
-    k1, k2, k3, k4 = st.columns([1.1, 1.5, 1.2, 1.2])
-    k1.metric("Failure risk", f"{risk:.0%}")
-    with k2:
-        st.markdown(f'<div class="fm-lab">Action</div>'
-                    f'<div class="fm-tier" style="color:{fg};background:{bg}">'
-                    f'{tier["name"]}</div>', unsafe_allow_html=True)
-    k3.metric("Mechanical power", fmt(p["readings"]["Power [W]"], "W"))
-    k4.metric("Temp differential", fmt(p["readings"]["Temp_diff [K]"], "K"))
+    # ── top row: gauge, action, derived values ───────────────────────────
+    g1, g2 = st.columns([1, 2.2], gap="medium")
+    with g1:
+        with st.container(border=True, key="card_1"):
+            st.markdown(ui.gauge(risk, alarm), unsafe_allow_html=True)
+            st.markdown(f'<div style="text-align:center;margin-top:-4px">'
+                        f'<span class="fm-tier" style="color:{fg};background:{bg}">'
+                        f'{tier["name"]}</span></div>', unsafe_allow_html=True)
+    with g2:
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Mechanical power", fmt(p["readings"]["Power [W]"], "W"),
+                  help="Torque × angular speed. The power-failure rule fires outside 3,500–9,000 W.")
+        k2.metric("Temp differential", fmt(p["readings"]["Temp_diff [K]"], "K"),
+                  help="Process minus air temperature. Small gaps at low speed mean heat cannot leave.")
+        surv = rel.conditional_survival(max(wear, 1), 10, LIFE["beta"], LIFE["eta"])
+        k3.metric("Tool survives 10 more min", f"{surv:.0%}",
+                  help="From the Weibull tool-life model fitted to 120 real tool lifetimes.")
+        top = p["factors"][0]
+        lead = (f"Biggest driver: <b>{html.escape(top['name'])}</b> at "
+                f"<b>{fmt(top['value'], top['unit'])}</b>. ")
+        if p["root_causes"]:
+            rc0 = p["root_causes"][0]
+            lead += f"Root cause: <b>{html.escape(rc0['kind'].lower())}</b> — {html.escape(rc0['text'])}."
+        else:
+            lead += "Every reading is inside its documented limits."
+        st.markdown(f'<div class="fm-callout{" warn" if risk >= alarm else ""}" '
+                    f'style="margin-top:12px">{lead}</div>', unsafe_allow_html=True)
 
     st.write("")
 
     # ── where + why ──────────────────────────────────────────────────────
-    col_where, col_why = st.columns([1.25, 1])
+    col_where, col_why = st.columns([1.25, 1], gap="medium")
 
     with col_where:
-        st.markdown('<div class="fm-lab">Where to look</div>',
-                    unsafe_allow_html=True)
-        alarm = load()["kb"]["policy"]["tiers"][1]["max_risk"]
-        st.markdown(schematic.render(component_mode(p), risk, alarm),
-                    unsafe_allow_html=True)
-
-        st.markdown('<div class="fm-lab" style="margin-top:.7rem">'
-                    'Failure mode probability</div>', unsafe_allow_html=True)
-        kb_modes = load()["kb"]["modes"]
-        bars = []
-        for code, prob in sorted(p["modes"].items(), key=lambda t: -t[1]):
-            w = max(prob * 100, 0.8)
-            col = "#C2571A" if prob >= .5 else "#7E8E97"
-            bars.append(
-                f'<div class="fm-bar-row"><div class="fm-bar-name">'
-                f'{kb_modes[code]["label"]}</div>'
-                f'<div class="fm-bar-track"><div class="fm-bar-fill" '
-                f'style="width:{w:.1f}%;background:{col}"></div></div>'
-                f'<div class="fm-bar-val">{prob:.0%}</div></div>')
-        st.markdown("".join(bars), unsafe_allow_html=True)
-
-        ws = p["wear_state"]
-        wear_txt = {"replace": ("#C2571A", "inside the 200–240 min replacement window"),
-                    "approaching": ("#B07A12", "approaching the replacement window"),
-                    "ok": ("#0E7C7B", "within normal range")}[ws]
-        st.markdown(
-            f'<div class="fm-bar-row"><div class="fm-bar-name">Tool wear clock</div>'
-            f'<div class="fm-bar-track"><div class="fm-bar-fill" '
-            f'style="width:{min(wear/253*100,100):.1f}%;background:{wear_txt[0]}">'
-            f'</div></div><div class="fm-bar-val">{wear:.0f} min</div></div>'
-            f'<div class="fm-src">Tool wear is read from the clock, not predicted — '
-            f'the dataset fires this mode at a random point in the window. '
-            f'Currently {wear_txt[1]}. Tool life model: '
-            f'<b>{rel.conditional_survival(max(wear, 1), 10, LIFE["beta"], LIFE["eta"]):.0%}</b> '
-            f'chance this tool lasts another 10 minutes.</div>',
-            unsafe_allow_html=True)
-
-    with col_why:
-        st.markdown('<div class="fm-lab">Why — what drove this</div>',
-                    unsafe_allow_html=True)
-        fac = p["factors"]
-        span = max(abs(f["contribution"]) for f in fac) or 1
-        rows = []
-        for f in fac:
-            pct = abs(f["contribution"]) / span * 50
-            pos = f["contribution"] > 0
-            colr = "#C2571A" if pos else "#0E7C7B"
-            style = (f"left:50%;width:{pct:.1f}%" if pos
-                     else f"right:50%;width:{pct:.1f}%")
-            val = fmt(f["value"], f["unit"])
-            rows.append(
-                f'<div class="fm-bar-row"><div class="fm-bar-name">{f["name"]}</div>'
-                f'<div class="fm-bar-track">'
-                f'<div style="position:absolute;left:50%;top:0;bottom:0;'
-                f'width:1px;background:rgba(128,144,152,.45)"></div>'
-                f'<div class="fm-bar-fill" style="{style};background:{colr}"></div>'
-                f'</div><div class="fm-bar-val">{val}</div></div>')
-        st.markdown("".join(rows), unsafe_allow_html=True)
-        st.markdown(f'<div class="fm-src">Left of centre pushes toward healthy, '
-                    f'right pushes toward failure. Method: {fac[0]["method"]}.</div>',
-                    unsafe_allow_html=True)
-
-        if p["envelope_flags"]:
-            st.markdown('<div class="fm-lab" style="margin-top:.9rem">'
-                        'Outside documented limits</div>', unsafe_allow_html=True)
-            for f in p["envelope_flags"]:
-                st.markdown(f'<div class="fm-flag">{html.escape(f["text"])}</div>',
-                            unsafe_allow_html=True)
-        else:
-            st.markdown('<div class="fm-lab" style="margin-top:.9rem">'
-                        'Outside documented limits</div>', unsafe_allow_html=True)
-            st.markdown('<div class="fm-src">No reading is outside a '
-                        'documented operating limit.</div>',
+        with st.container(border=True, key="card_2"):
+            st.markdown('<div class="fm-lab">Where to look</div>', unsafe_allow_html=True)
+            st.markdown(schematic.render(component_mode(p), risk, alarm),
                         unsafe_allow_html=True)
 
-        st.markdown('<div class="fm-lab" style="margin-top:.9rem">Root cause</div>',
-                    unsafe_allow_html=True)
-        if p["root_causes"]:
-            for c in p["root_causes"]:
-                tone = "#2C6FAF" if c["kind"] == "Operating setting" else "#B07A12"
-                st.markdown(
-                    f'<div class="fm-rc" style="border-left-color:{tone}">'
-                    f'<div class="fm-rc-k" style="color:{tone}">{c["kind"]} · {c["category"]}</div>'
-                    f'{html.escape(c["text"])}.<br><b>{html.escape(c["adapt"])}</b></div>',
-                    unsafe_allow_html=True)
-        else:
-            st.markdown('<div class="fm-src">None. Every reading is inside its '
-                        'documented limits.</div>', unsafe_allow_html=True)
+            st.markdown('<div class="fm-lab" style="margin-top:.9rem">'
+                        'Failure mode probability</div>', unsafe_allow_html=True)
+            kb_modes = load()["kb"]["modes"]
+            bars = []
+            for code, prob in sorted(p["modes"].items(), key=lambda t: -t[1]):
+                w = max(prob * 100, 1.2)
+                col = (f"linear-gradient(90deg,{ui.AMBER},{ui.RED})" if prob >= .5
+                       else "linear-gradient(90deg,#CBD5E1,#94A3B8)")
+                bars.append(
+                    f'<div class="fm-bar-row"><div class="fm-bar-name">'
+                    f'{kb_modes[code]["label"]}</div>'
+                    f'<div class="fm-bar-track"><div class="fm-bar-fill" '
+                    f'style="width:{w:.1f}%;background:{col}"></div></div>'
+                    f'<div class="fm-bar-val">{prob:.0%}</div></div>')
+            st.markdown("".join(bars), unsafe_allow_html=True)
+
+            ws = p["wear_state"]
+            wear_txt = {"replace": (ui.RED, "inside the 200–240 min replacement window"),
+                        "approaching": (ui.AMBER, "approaching the replacement window"),
+                        "ok": (ui.TEAL, "within normal range")}[ws]
+            st.markdown(
+                f'<div class="fm-bar-row"><div class="fm-bar-name">Tool wear clock</div>'
+                f'<div class="fm-bar-track"><div class="fm-bar-fill" '
+                f'style="width:{min(wear/253*100,100):.1f}%;background:{wear_txt[0]}">'
+                f'</div></div><div class="fm-bar-val">{wear:.0f} min</div></div>'
+                f'<div class="fm-src">Tool wear is read from the clock, not predicted — '
+                f'the dataset fires this mode at a random point in the window. '
+                f'Currently {wear_txt[1]}. Tool life model: '
+                f'<b>{surv:.0%}</b> chance this tool lasts another 10 minutes.</div>',
+                unsafe_allow_html=True)
+
+    with col_why:
+        with st.container(border=True, key="card_3"):
+            st.markdown('<div class="fm-lab">Why — what drove this</div>',
+                        unsafe_allow_html=True)
+            fac = p["factors"]
+            span = max(abs(f["contribution"]) for f in fac) or 1
+            rows = []
+            for f in fac:
+                pct = abs(f["contribution"]) / span * 50
+                pos = f["contribution"] > 0
+                colr = (f"linear-gradient(90deg,{ui.AMBER},{ui.RED})" if pos
+                        else f"linear-gradient(270deg,{ui.TEAL},#5EEAD4)")
+                style = (f"left:50%;width:{pct:.1f}%" if pos
+                         else f"right:50%;width:{pct:.1f}%")
+                val = fmt(f["value"], f["unit"])
+                rows.append(
+                    f'<div class="fm-bar-row"><div class="fm-bar-name">{f["name"]}</div>'
+                    f'<div class="fm-bar-track" style="overflow:visible">'
+                    f'<div style="position:absolute;left:50%;top:-3px;bottom:-3px;'
+                    f'width:2px;background:#94A3B8;border-radius:2px"></div>'
+                    f'<div class="fm-bar-fill" style="{style};background:{colr}"></div>'
+                    f'</div><div class="fm-bar-val">{val}</div></div>')
+            st.markdown("".join(rows), unsafe_allow_html=True)
+            st.markdown(f'<div class="fm-src">Left of centre pushes toward healthy, '
+                        f'right pushes toward failure. Method: {fac[0]["method"]}.</div>',
+                        unsafe_allow_html=True)
+
+            st.markdown('<div class="fm-lab" style="margin-top:.9rem">'
+                        'Outside documented limits</div>', unsafe_allow_html=True)
+            if p["envelope_flags"]:
+                for f in p["envelope_flags"]:
+                    st.markdown(f'<div class="fm-flag">{html.escape(f["text"])}</div>',
+                                unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="fm-src">No reading is outside a '
+                            'documented operating limit.</div>',
+                            unsafe_allow_html=True)
+
+            st.markdown('<div class="fm-lab" style="margin-top:.9rem">Root cause</div>',
+                        unsafe_allow_html=True)
+            if p["root_causes"]:
+                for c in p["root_causes"]:
+                    tone = ui.BLUE if c["kind"] == "Operating setting" else ui.AMBER
+                    st.markdown(
+                        f'<div class="fm-rc" style="border-left-color:{tone}">'
+                        f'<div class="fm-rc-k" style="color:{tone}">{c["kind"]} · {c["category"]}</div>'
+                        f'{html.escape(c["text"])}.<br><b>{html.escape(c["adapt"])}</b></div>',
+                        unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="fm-src">None. Every reading is inside its '
+                            'documented limits.</div>', unsafe_allow_html=True)
 
     st.write("")
 
     # ── work order + what-if ─────────────────────────────────────────────
-    col_wo, col_fix = st.columns([1.35, 1])
+    col_wo, col_fix = st.columns([1.35, 1], gap="medium")
 
     with col_wo:
-        st.markdown('<div class="fm-lab">Work order</div>', unsafe_allow_html=True)
-        with st.spinner("Writing…"):
+        with st.spinner("Writing the work order…"):
             wo = write_work_order(p, use_llm=use_llm)
-        st.markdown(to_html(wo["text"]), unsafe_allow_html=True)
+        origin = (f'Claude · {wo["model"]}' if wo["source"] == "claude" else "built-in writer")
+        wo_no = f"WO-{abs(hash(tuple(round(v, 1) for v in row.values()))) % 90000 + 10000}"
+        st.markdown(
+            f'<div class="fm-ticket"><div class="fm-ticket-head"><b>WORK ORDER · {wo_no}</b>'
+            f'<span>{html.escape(origin)}</span></div>'
+            f'<div class="fm-ticket-stripe" style="background:{fg}"></div>'
+            + to_html(wo["text"]) + '</div>', unsafe_allow_html=True)
 
         cited = ", ".join(e["code"] for e in wo["retrieved"]["entries"]) or "none"
-        origin = (f'written by Claude ({wo["model"]})' if wo["source"] == "claude"
-                  else "written by the built-in writer")
         st.markdown(f'<div class="fm-src">Grounded in knowledge base entries: '
-                    f'<b>{cited}</b> · {origin}</div>', unsafe_allow_html=True)
+                    f'<b>{cited}</b> · every procedure and limit comes from those entries.</div>',
+                    unsafe_allow_html=True)
         if wo.get("error"):
             st.caption(f"Claude call failed, fell back to the template — {wo['error']}")
 
-        with st.expander("Show what the assistant was given"):
+        with st.expander("Show what the assistant was given", icon=":material/description:"):
             st.code(wo["prompt"], language=None, wrap_lines=True)
 
     with col_fix:
-        st.markdown('<div class="fm-lab">What would clear it</div>',
-                    unsafe_allow_html=True)
-        fixes = wo["fixes"]
-        if risk < .15:
-            st.markdown("Nothing to clear. Risk is already under 15%.")
-        elif fixes:
-            for f in fixes[:3]:
-                st.markdown(
-                    f'**{f["name"]}** {fmt(f["from"], f["unit"])} → '
-                    f'**{fmt(f["to"], f["unit"])}**  \nrisk '
-                    f'{f["risk_from"]:.0%} → **{f["risk_to"]:.0%}**')
-        else:
-            st.markdown("No single operating change brings risk under 15%. "
-                        "Inspection is required.")
+        with st.container(border=True, key="card_4"):
+            st.markdown('<div class="fm-lab">What would clear it</div>',
+                        unsafe_allow_html=True)
+            fixes = wo["fixes"]
+            if risk < .15:
+                st.markdown('<div class="fm-callout">Nothing to clear. Risk is already under 15%.</div>',
+                            unsafe_allow_html=True)
+            elif fixes:
+                for f in fixes[:3]:
+                    st.markdown(
+                        f'<div class="fm-rc" style="border-left-color:{ui.TEAL}">'
+                        f'<b>{html.escape(f["name"])}</b> {fmt(f["from"], f["unit"])} → '
+                        f'<b>{fmt(f["to"], f["unit"])}</b><br>'
+                        f'risk {f["risk_from"]:.0%} → <b style="color:{ui.TEAL_D}">{f["risk_to"]:.0%}</b></div>',
+                        unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="fm-callout warn">No single operating change brings risk '
+                            'under 15%. Inspection is required.</div>', unsafe_allow_html=True)
 
-        st.markdown('<div class="fm-lab" style="margin-top:1rem">'
-                    'Risk across the range</div>', unsafe_allow_html=True)
-        sweep_on = st.selectbox(
-            "Change one reading, keep the rest fixed",
-            ["Torque [Nm]", "Rotational speed [rpm]", "Tool wear [min]"],
-            format_func=lambda f: READING_LABELS[f])
-        lo, hi = {"Torque [Nm]": (3.8, 76.6),
-                  "Rotational speed [rpm]": (1168, 2886),
-                  "Tool wear [min]": (0, 253)}[sweep_on]
-        grid = np.linspace(lo, hi, 60)
-        curve = what_if(row, sweep_on, grid)
-        unit = sweep_on.split("[")[1].rstrip("]")
-        xlab = f"{READING_LABELS[sweep_on]} ({unit})"
-        st.line_chart(
-            pd.DataFrame({xlab: [v for v, _ in curve],
-                          "Failure risk": [r for _, r in curve]}).set_index(xlab),
-            height=200, x_label=xlab, y_label="Failure risk (0–1)")
-        st.caption(f"Now: {fmt(row[sweep_on], unit)}, risk {risk:.0%}. "
-                   f"The alarm threshold is {alarm:.0%}.")
+            st.markdown('<div class="fm-lab" style="margin-top:1rem">'
+                        'Risk across the range</div>', unsafe_allow_html=True)
+            sweep_on = st.selectbox(
+                "Change one reading, keep the rest fixed",
+                ["Torque [Nm]", "Rotational speed [rpm]", "Tool wear [min]"],
+                format_func=lambda f: READING_LABELS[f])
+            lo, hi = {"Torque [Nm]": (3.8, 76.6),
+                      "Rotational speed [rpm]": (1168, 2886),
+                      "Tool wear [min]": (0, 253)}[sweep_on]
+            grid = np.linspace(lo, hi, 80)
+            curve = what_if(row, sweep_on, grid)
+            unit = sweep_on.split("[")[1].rstrip("]")
+            xlab = f"{READING_LABELS[sweep_on]} ({unit})"
+            cdf = pd.DataFrame({"x": [v for v, _ in curve], "risk": [r for _, r in curve]})
+            area = alt.Chart(cdf).mark_area(
+                line={"color": ui.TEAL, "strokeWidth": 2.5},
+                color=alt.Gradient(gradient="linear", x1=1, x2=1, y1=1, y2=0,
+                                   stops=[alt.GradientStop(color="rgba(15,157,143,0.02)", offset=0),
+                                          alt.GradientStop(color="rgba(15,157,143,0.35)", offset=1)])
+            ).encode(x=alt.X("x:Q", title=xlab), y=alt.Y("risk:Q", title="Failure risk",
+                                                          axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
+                     tooltip=[alt.Tooltip("x:Q", title=READING_LABELS[sweep_on], format=".1f"),
+                              alt.Tooltip("risk:Q", title="Risk", format=".0%")])
+            thr = alt.Chart(pd.DataFrame({"y": [alarm]})).mark_rule(color=ui.RED, strokeDash=[5, 4]).encode(y="y:Q")
+            now = alt.Chart(pd.DataFrame({"x": [row[sweep_on]], "risk": [risk]})).mark_point(
+                size=140, filled=True, color=ui.NAVY, stroke="white", strokeWidth=2).encode(x="x:Q", y="risk:Q")
+            chart(area + thr + now, 210)
+            st.caption(f"Dot = now ({fmt(row[sweep_on], unit)}, risk {risk:.0%}). "
+                       f"Dashed line = alarm threshold {alarm:.0%}.")
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# REAL-WORLD PROOF
+# ══════════════════════════════════════════════════════════════════════════
+with tab_real:
+    if not REAL:
+        st.info("Run `bash realdata/run_all.sh` to create the real-data results.")
+    else:
+        S = rw.summaries()
+        scm = pd.DataFrame(S["scania"]["results"]).set_index("model")
+        best = S["scania"]["best_model"]
+        phr = pd.DataFrame(S["phm"]["regression"])
+        loco = phr[phr.split == "leave-one-cutter-out"].set_index("model")
+        rnd = phr[phr.split == "random 5-fold"].set_index("model")
+        iso = [b_ for b_ in S["metro"]["baselines"] if b_["model"] == "IsolationForest"][0]
+        iso_ev = rw.metro_events("Isolation Forest")
+
+        st.markdown(ui.section(
+            "Real-world validation",
+            "The same method, tested on three real machines",
+            "AI4I is synthetic, so every claim was re-tested on public data from real assets: "
+            "a truck fleet, a metro train and a CNC milling rig. Splits are grouped (by tool, by "
+            "failure or the official test set) and every threshold is picked on training data only."),
+            unsafe_allow_html=True)
+        d1, d2, d3 = st.columns(3, gap="medium")
+        d1.markdown(ui.ds_card(
+            "Scania trucks · air pressure system", f"−{scm.loc[best, 'saving_vs_050_pct']:.0f}%",
+            f"maintenance cost vs the default 0.50 cut-off, on 16,000 unseen trucks "
+            f"(95% CI {100*S['scania']['saving_ci'][0]:.0f}–{100*S['scania']['saving_ci'][1]:.0f}%)",
+            f"76,000 trucks · Scania's own costs · 60–67% across 5 random seeds · on par with the 2016 challenge winner",
+            "linear-gradient(135deg,#0B1F33,#0F766E)", "truck"), unsafe_allow_html=True)
+        d2.markdown(ui.ds_card(
+            "Metro do Porto · air compressor", f"{iso['detected']}/4",
+            f"real air-leak failures caught, a median {abs(iso['median_lead_h'])*60:.0f} min after onset, "
+            f"{iso_ev['false_alarms']} false alarms in 30 weeks",
+            "1.5 M sensor readings · Feb–Aug 2020 · threshold set on the other failures",
+            "linear-gradient(135deg,#1E1B4B,#2C6FAF)", "train"), unsafe_allow_html=True)
+        d3.markdown(ui.ds_card(
+            "PHM 2010 · CNC milling cutters",
+            f"{loco.loc['XGBoost', 'rmse'] / rnd.loc['XGBoost', 'rmse']:.1f}×",
+            f"how much a random split flatters the model: {rnd.loc['XGBoost', 'rmse']:.1f} µm "
+            f"error vs {loco.loc['XGBoost', 'rmse']:.1f} µm on a tool it never saw",
+            "945 cuts · 3 cutters run to wear · 50 kHz force, vibration, acoustic emission",
+            "linear-gradient(135deg,#3B0764,#B45309)", "mill"), unsafe_allow_html=True)
+
+        # ── Scania threshold explorer ────────────────────────────────────
+        st.markdown(ui.section(
+            "Scania APS · 16,000 trucks",
+            "Move the alarm threshold and watch the bill change",
+            "Each truck gets a failure score. Below the threshold it drives on; above it, it gets a "
+            "workshop check. A missed failure costs 500, a check costs 10 (Scania's own numbers)."),
+            unsafe_allow_html=True)
+        sc1, sc2 = st.columns([1, 2.1], gap="medium")
+        with sc1:
+            with st.container(border=True, key="card_5"):
+                mlabel = st.segmented_control("Model", ["XGBoost", "Random forest", "Logistic regression"],
+                                              default="XGBoost", key="sc_model") or "XGBoost"
+                col = {"XGBoost": "p_xgb", "Random forest": "p_rf", "Logistic regression": "p_lr"}[mlabel]
+                mkey = {"XGBoost": "XGBoost", "Random forest": "RandomForest",
+                        "Logistic regression": "LogReg"}[mlabel]
+                c_fn = st.select_slider("Cost of a missed failure (a check = 10)",
+                                        options=[50, 100, 200, 500, 1000, 2000], value=500, key="sc_cfn")
+                t_train = float(scm.loc[mkey, "t_chosen_on_train"])
+                t = st.slider("Alarm threshold", 0.005, 0.95, value=0.5, step=0.005, format="%.3f",
+                              key="sc_t")
+                if st.button("Use the threshold picked on training data", icon=":material/auto_fix_high:"):
+                    st.session_state["sc_t"] = t_train
+                    st.rerun()
+        sd = rw.scania_scores()
+        y_, p_ = sd["y"].to_numpy(), sd[col].to_numpy()
+        tp, fp, fn, tn = rw.confusion(y_, p_, t)
+        cost = fn * c_fn + fp * 10
+        tp5, fp5, fn5, tn5 = rw.confusion(y_, p_, 0.5)
+        cost5 = fn5 * c_fn + fp5 * 10
+        curve = rw.scania_curve(col, c_fn, 10)
+        tbest = float(curve.loc[curve.cost.idxmin(), "threshold"])
+        with sc2:
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Total cost", f"{cost:,.0f}", f"{cost - cost5:+,.0f} vs 0.50" if cost != cost5 else None,
+                      delta_color="inverse")
+            m2.metric("Failures caught", f"{tp}/{tp + fn}", f"{tp / (tp + fn):.1%}", delta_color="off")
+            m3.metric("Missed failures", f"{fn}", help="Each one costs the 'missed failure' amount")
+            m4.metric("Workshop checks", f"{tp + fp:,}", f"{fp:,} unneeded", delta_color="off")
+            base_ = alt.Chart(curve).encode(x=alt.X("threshold:Q", title="Alarm threshold (square-root scale)",
+                                                     scale=alt.Scale(type="sqrt", domain=[0, 1]),
+                                                     axis=alt.Axis(values=[0, .01, .03, .1, .2, .3, .5, .75, 1],
+                                                                   format="~g")))
+            line = base_.mark_line(color=ui.TEAL, strokeWidth=3).encode(
+                y=alt.Y("cost:Q", title="Total cost", axis=alt.Axis(format=",.0f")),
+                tooltip=[alt.Tooltip("threshold:Q", format=".3f"), alt.Tooltip("cost:Q", format=",.0f"),
+                         alt.Tooltip("recall:Q", format=".1%", title="caught")])
+            marks = pd.DataFrame({"t": [0.5, t_train, t], "lab": ["default 0.50", "picked on training", "you"],
+                                  "c": [ui.GREY, ui.AMBER, ui.NAVY]})
+            rules = alt.Chart(marks).mark_rule(strokeDash=[4, 4], strokeWidth=1.6).encode(
+                x="t:Q", color=alt.Color("lab:N", scale=alt.Scale(domain=list(marks.lab), range=list(marks.c)),
+                                         legend=alt.Legend(title=None)))
+            you = alt.Chart(pd.DataFrame({"t": [t], "c": [cost]})).mark_point(
+                size=180, filled=True, color=ui.NAVY, stroke="white", strokeWidth=2).encode(x="t:Q", y="c:Q")
+            chart(line + rules + you, 260)
+        st.markdown(f'<div class="fm-callout">With a missed failure at {c_fn} and a check at 10, the cheapest '
+                    f'threshold on the test trucks is <b>{tbest:.3f}</b>. The one picked on training data only '
+                    f'was <b>{t_train:.3f}</b> and cost <b>{scm.loc[mkey, "cost_at_opt"]:,.0f}</b> at the real '
+                    f'500:10 costs, against <b>{scm.loc[mkey, "cost_at_050"]:,.0f}</b> at 0.50. Across five '
+                    f'random seeds XGBoost lands between 8,050 and 10,610, level with the 2016 challenge '
+                    f'winner (9,920).</div>', unsafe_allow_html=True)
+
+        # ── MetroPT-3 timeline ───────────────────────────────────────────
+        st.markdown(ui.section(
+            "MetroPT-3 · Metro do Porto",
+            "Would we have caught the air leaks?",
+            "Four documented air-leak failures in seven months of compressor data. Each detector's "
+            "threshold for a failure was set using only the other three."), unsafe_allow_html=True)
+        mt1, mt2 = st.columns([1, 2.1], gap="medium")
+        with mt1:
+            with st.container(border=True, key="card_6"):
+                det = st.radio("Detector", ["Isolation Forest", "XGBoost (supervised)",
+                                            "Rule: compressor loaded 30+ min"], key="mt_det")
+                fsel = st.segmented_control("Zoom to failure", [1, 2, 3, 4], default=4,
+                                            format_func=lambda v: f"#{v}", key="mt_f") or 4
+                ev = rw.metro_events(det)
+                e = ev["events"]
+                st.metric("Failures caught", f"{int(e.detected.sum())}/4")
+                st.metric("False alarms", f"{ev['fa_per_week']:.1f} a week",
+                          f"{ev['false_alarms']} in 30 weeks", delta_color="off")
+                st.caption("Supervised XGBoost learns from only three failures at a time, so it "
+                           "misses the fourth; detectors trained on normal running do better.")
+        md, mf = rw.metro()
+        r_ = mf.iloc[fsel - 1]
+        win = (md.time >= r_.start - pd.Timedelta("36h")) & (md.time <= r_.end + pd.Timedelta("12h"))
+        z = md[win].copy()
+        z["score"] = ev["score"][win.to_numpy()]
+        z["thr"] = ev["thr"][win.to_numpy()]
+        with mt2:
+            row_ = e.iloc[fsel - 1]
+            chips = (ui.chip("&#10003; caught", "good") if row_.detected else ui.chip("&#10007; missed", "bad"))
+            if row_.detected:
+                dm = row_.delay_min
+                chips += " " + ui.chip(f"{abs(dm):.0f} min {'after' if dm >= 0 else 'before'} the failure began",
+                                       "warn" if dm >= 0 else "good")
+            st.markdown(f"<div class='fm-stat'>{ui.chip(f'Failure #{fsel} · {r_.start:%d %b %Y %H:%M}')} "
+                        f"{chips}</div>", unsafe_allow_html=True)
+            band = alt.Chart(pd.DataFrame({"a": [r_.start], "b": [r_.end]})).mark_rect(
+                color=ui.RED, opacity=.12).encode(x="a:T", x2="b:T")
+            sc_line = alt.Chart(z).mark_line(color=ui.BLUE, strokeWidth=2).encode(
+                x=alt.X("time:T", title=None, axis=alt.Axis(format="%d %b %H:%M", labelAngle=0, tickCount=6)),
+                y=alt.Y("score:Q", title="Detector score"),
+                tooltip=[alt.Tooltip("time:T", format="%d %b %H:%M"), alt.Tooltip("score:Q", format=".3f")])
+            thr_l = alt.Chart(z).mark_line(color=ui.RED, strokeDash=[5, 4], strokeWidth=1.5).encode(
+                x="time:T", y="thr:Q")
+            chart(band + sc_line + thr_l, 220)
+            xax = alt.X("time:T", title=None, axis=alt.Axis(format="%d %b %H:%M", labelAngle=0, tickCount=6))
+            oil = alt.Chart(z).mark_line(color=ui.AMBER, strokeWidth=1.6).encode(
+                x=xax, y=alt.Y("oil_temp:Q", title="Oil temp (°C)", scale=alt.Scale(zero=False),
+                               axis=alt.Axis(titleColor=ui.AMBER)),
+                tooltip=[alt.Tooltip("time:T", format="%d %b %H:%M"), alt.Tooltip("oil_temp:Q", format=".1f")])
+            cur = alt.Chart(z).mark_line(color=ui.TEAL, strokeWidth=1.6, opacity=.85).encode(
+                x=xax, y=alt.Y("motor_current:Q", title="Motor current (A)", axis=alt.Axis(titleColor=ui.TEAL)),
+                tooltip=[alt.Tooltip("time:T", format="%d %b %H:%M"), alt.Tooltip("motor_current:Q", format=".2f")])
+            sensor = alt.layer(band, oil, cur).resolve_scale(y="independent")
+            chart(sensor, 150)
+            st.caption("Red band = the failure as reported. Dashed line = the threshold this detector "
+                       "learned from the other failures. Below: the raw signals the operator would see.")
+
+        # ── PHM 2010 wear explorer ───────────────────────────────────────
+        st.markdown(ui.section(
+            "PHM 2010 · CNC milling cutters",
+            "Honest testing versus the flattering kind",
+            "Wear predicted for a cutter the model never saw, next to what a random split (cuts of "
+            "the same tool in both training and test) would show you."), unsafe_allow_html=True)
+        ph1, ph2 = st.columns([1, 2.1], gap="medium")
+        with ph1:
+            with st.container(border=True, key="card_7"):
+                cut_sel = st.segmented_control("Cutter", [1, 4, 6], default=6, format_func=lambda v: f"c{v}",
+                                               key="ph_c") or 6
+                leaky = st.toggle("Show the random-split prediction (leaky)", value=True, key="ph_leak")
+                limit = st.slider("Replace the tool at wear (µm)", 120, 165, 150, 15, key="ph_lim")
+                margin = st.slider("Safety margin (µm)", 0, 40, 25, 5, key="ph_m",
+                                   help="Change the tool when predicted wear is within this margin of the "
+                                        "limit. The study learns it from the other cutters (18–30 µm).")
+        pol = rw.phm_policy(cut_sel, limit, margin)
+        pdat = rw.phm()
+        pc = pdat[pdat.cutter == cut_sel]
+        with ph2:
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Tool actually worn at", f"cut {pol['life']}")
+            m2.metric("Model says change at", f"cut {pol['change']}",
+                      f"{pol['worn_cuts']} worn cuts" if pol["worn_cuts"] else
+                      f"{pol['used']:.0f}% of life used",
+                      delta_color="inverse" if pol["worn_cuts"] else "normal")
+            m3.metric("Fixed interval says", f"cut {pol['fixed']}",
+                      f"{pol['fixed_worn']} worn cuts" if pol["fixed_worn"] else
+                      f"{pol['fixed_used']:.0f}% of life used",
+                      delta_color="inverse" if pol["fixed_worn"] else "normal")
+            series = ["vb", "pred_loco"] + (["pred_random"] if leaky else [])
+            names = {"vb": "Measured wear", "pred_loco": "Predicted, unseen tool (honest)",
+                     "pred_random": "Predicted, random split (leaky)"}
+            long = pc.melt(id_vars="cut", value_vars=series, var_name="s", value_name="wear")
+            long["s"] = long["s"].map(names)
+            lines = alt.Chart(long).mark_line(strokeWidth=2.4).encode(
+                x=alt.X("cut:Q", title="Cut number"), y=alt.Y("wear:Q", title="Max flank wear (µm)"),
+                color=alt.Color("s:N", scale=alt.Scale(domain=list(names.values()),
+                                                        range=[ui.INK, ui.TEAL, "#C084FC"]),
+                                legend=alt.Legend(title=None)),
+                strokeDash=alt.condition(alt.datum.s == names["pred_random"], alt.value([5, 3]), alt.value([1, 0])),
+                tooltip=["cut:Q", "s:N", alt.Tooltip("wear:Q", format=".1f")])
+            lim_l = alt.Chart(pd.DataFrame({"y": [limit]})).mark_rule(color=ui.RED, strokeDash=[5, 4]).encode(y="y:Q")
+            chg = alt.Chart(pd.DataFrame({"x": [pol["change"]]})).mark_rule(color=ui.TEAL, strokeWidth=2).encode(x="x:Q")
+            chart(lines + lim_l + chg, 270)
+            r_l = phr[(phr.model == "XGBoost") & (phr.split == f"LOCO test c{cut_sel}")].iloc[0]
+            st.caption(f"Error on c{cut_sel} when it was never seen: RMSE {r_l.rmse:.1f} µm. Random split over "
+                       f"all cutters: {rnd.loc['XGBoost', 'rmse']:.1f} µm. Red dashed = wear limit; teal = when "
+                       "the model says change the tool.")
+
+        # ── what it means ────────────────────────────────────────────────
+        st.markdown(ui.section("What the real data says", "Four findings that hold up"), unsafe_allow_html=True)
+        f1, f2, f3, f4 = st.columns(4, gap="medium")
+        cards = [
+            ("Leakage is huge", f"A random split made the wear model look "
+             f"{loco.loc['XGBoost', 'rmse'] / rnd.loc['XGBoost', 'rmse']:.1f}× better. On AI4I the failure-type "
+             "columns push PR-AUC to 0.98."),
+            ("Thresholds pay", "Picking the alarm threshold from the real costs cut Scania's bill by two thirds, "
+             "and more the costlier a miss is."),
+            ("Physics wins", "The top signals are physical: compressor venting and starts, force and "
+             "vibration (99% of the wear model's attention)."),
+            ("Few failures? Go unsupervised", "With 4 failures, anomaly detection beat supervised learning. "
+             "No model gave hours of warning, and we say so."),
+        ]
+        for colw, (h_, t_) in zip([f1, f2, f3, f4], cards):
+            colw.markdown(f"<div class='fm-card'><div class='fm-h' style='font-size:1.02rem'>{h_}</div>"
+                          f"<div class='fm-p'>{t_}</div></div>", unsafe_allow_html=True)
+        st.caption("Data: Scania APS (UCI #421, GPL v3), MetroPT-3 (UCI #791, CC BY 4.0), PHM 2010 data "
+                   "challenge (PHM Society). Code and full results: realdata/ in the GitHub repository.")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -437,8 +680,13 @@ with tab_batch:
                                       "Type": [kinds[k] for k in cnt.index],
                                       "Alarms": cnt.values})
                     t["Share"] = t["Alarms"] / t["Alarms"].sum()
-                    st.dataframe(t.style.format({"Share": "{:.0%}"}), width="stretch",
-                                 hide_index=True)
+                    chart(alt.Chart(t).mark_bar(cornerRadiusEnd=5, height=18).encode(
+                        y=alt.Y("Cause:N", sort="-x", title=None),
+                        x=alt.X("Alarms:Q", title="Alarms"),
+                        color=alt.Color("Type:N", scale=alt.Scale(
+                            domain=["Operating setting", "Component condition", "—"],
+                            range=[ui.BLUE, ui.AMBER, "#CBD5E1"]), legend=alt.Legend(title=None)),
+                        tooltip=["Cause:N", "Type:N", "Alarms:Q", alt.Tooltip("Share:Q", format=".0%")]), 260)
                     setting = t.loc[t["Type"] == "Operating setting", "Alarms"].sum() / t["Alarms"].sum()
                     st.caption(f"{setting:.0%} of alarm causes are operating settings that "
                                "should have been changed, not worn parts.")
@@ -476,22 +724,29 @@ with tab_rel:
 
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown('<div class="fm-lab">Tool survival curve</div>', unsafe_allow_html=True)
-        x = np.arange(150, 261, 1.0)
-        km = np.interp(x, LIFE["km_t"], LIFE["km_s"], right=0)
-        st.line_chart(pd.DataFrame({"Observed (Kaplan-Meier)": km,
-                                    "Weibull fit": rel.R(x, B, E)}, index=x),
-                      height=260, x_label="Tool age (wear minutes)",
-                      y_label="Chance still working")
+        with st.container(border=True, key="card_8"):
+            st.markdown('<div class="fm-lab">Tool survival curve</div>', unsafe_allow_html=True)
+            x = np.arange(150, 261, 1.0)
+            km = np.interp(x, LIFE["km_t"], LIFE["km_s"], right=0)
+            sv = pd.DataFrame({"age": np.r_[x, x], "s": np.r_[km, rel.R(x, B, E)],
+                               "curve": ["Observed (Kaplan-Meier)"] * len(x) + ["Weibull fit"] * len(x)})
+            chart(alt.Chart(sv).mark_line(strokeWidth=2.6, interpolate="step-after").encode(
+                x=alt.X("age:Q", title="Tool age (wear minutes)"),
+                y=alt.Y("s:Q", title="Chance still working", axis=alt.Axis(format="%")),
+                color=alt.Color("curve:N", scale=alt.Scale(range=[ui.NAVY, ui.TEAL]), legend=alt.Legend(title=None)),
+                strokeDash=alt.condition(alt.datum.curve == "Weibull fit", alt.value([6, 3]), alt.value([1, 0])),
+                tooltip=["curve:N", "age:Q", alt.Tooltip("s:Q", format=".1%")]), 260)
     with c2:
-        st.markdown('<div class="fm-lab">Chance of failure per cycle by tool age</div>',
-                    unsafe_allow_html=True)
-        by = LIFE["by_age"]
-        # Numeric index (band start) keeps the bars in age order; text labels
-        # like "100-119" would be sorted alphabetically.
-        st.bar_chart(pd.DataFrame({"Failure chance (%)": 100 * by["Machine failure"].values},
-                                  index=pd.Index(by.index.astype(int), name="band")),
-                     height=260, x_label="Tool age, start of 20-minute band (minutes)", y_label="%")
+        with st.container(border=True, key="card_9"):
+            st.markdown('<div class="fm-lab">Chance of failure per cycle by tool age</div>',
+                        unsafe_allow_html=True)
+            by = LIFE["by_age"]
+            bdf = pd.DataFrame({"band": by.index.astype(int), "p": by["Machine failure"].values})
+            chart(alt.Chart(bdf).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(
+                x=alt.X("band:O", title="Tool age, start of 20-minute band (min)", axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("p:Q", title="Failure chance per cycle", axis=alt.Axis(format="%")),
+                color=alt.Color("p:Q", scale=alt.Scale(range=["#99F6E4", ui.RED]), legend=None),
+                tooltip=[alt.Tooltip("band:O", title="from (min)"), alt.Tooltip("p:Q", format=".2%")]), 260)
 
     st.markdown('<div class="fm-lab" style="margin-top:.6rem">When to change the tool</div>',
                 unsafe_allow_html=True)
@@ -509,8 +764,17 @@ with tab_rel:
                     f"**{rel.conditional_survival(max(age, 1), 10, B, E):.0%}**; "
                     f"another 20 min: **{rel.conditional_survival(max(age, 1), 20, B, E):.0%}**")
     with a2:
-        st.line_chart(pd.DataFrame({"Cost per minute ($)": ar["cost_rate"]}, index=ar["grid"]),
-                      height=250, x_label="Planned change age (minutes)", y_label="$ per minute")
+        cr = pd.DataFrame({"age": ar["grid"], "cost": ar["cost_rate"]})
+        cline = alt.Chart(cr).mark_line(color=ui.TEAL, strokeWidth=3).encode(
+            x=alt.X("age:Q", title="Planned change age (minutes)"),
+            y=alt.Y("cost:Q", title="$ per minute of tool use", scale=alt.Scale(zero=False)),
+            tooltip=[alt.Tooltip("age:Q", format=".0f"), alt.Tooltip("cost:Q", format="$.2f")])
+        opt = alt.Chart(pd.DataFrame({"age": [ar["T_opt"]], "cost": [ar["cost_opt"]]})).mark_point(
+            size=200, filled=True, color=ui.RED, stroke="white", strokeWidth=2).encode(x="age:Q", y="cost:Q")
+        otext = alt.Chart(pd.DataFrame({"age": [ar["T_opt"]], "cost": [ar["cost_opt"]],
+                                        "t": [f"best: {ar['T_opt']:.0f} min"]})).mark_text(
+            dy=-16, fontWeight="bold", color=ui.RED).encode(x="age:Q", y="cost:Q", text="t:N")
+        chart(cline + opt + otext, 260)
 
     st.markdown('<div class="fm-lab" style="margin-top:.6rem">Reliability block diagram</div>',
                 unsafe_allow_html=True)
@@ -520,7 +784,7 @@ with tab_rel:
     for bk in bd["blocks"]:
         weak = bk["component"] == bd["weakest"]
         blocks.append(
-            f'<div style="flex:1;border:1.6px solid {"#C2571A" if weak else "#2C6FAF"};'
+            f'<div style="flex:1;border:1.6px solid {"#C1362F" if weak else "#2C6FAF"};'
             f'background:{"rgba(194,87,24,.10)" if weak else "rgba(44,111,175,.07)"};'
             f'border-radius:5px;padding:10px 6px;text-align:center">'
             f'<div style="font-weight:700;font-size:.85rem">{bk["component"]}</div>'
@@ -598,7 +862,7 @@ with tab_dem:
         dc_ = S1["predictive_cost"] - S0["predictive_cost"]
         m1.metric("Failures a year", f"{S1['failures']:,.0f}",
                   f"{df_:+,.0f} vs today" if abs(df_) >= 1 else None, delta_color="inverse")
-        m2.metric("Caught by the model", f"{S1['recall']:.0%}")
+        m2.metric("Caught by model", f"{S1['recall']:.0%}")
         m3.metric("Cost, run to failure", f"${S1['reactive_cost'] / 1e6:,.2f}M")
         m4.metric("Cost, predictive", f"${S1['predictive_cost'] / 1e6:,.2f}M",
                   f"{'+' if dc_ >= 0 else '-'}${abs(dc_) / 1e6:,.2f}M vs today"
@@ -607,8 +871,13 @@ with tab_dem:
         bm.index = [rel.MODE_LABEL[m] for m in bm.index]
         # Horizontal bars keep the mode names readable. In a horizontal
         # chart x_label names the category axis and y_label the value axis.
-        st.bar_chart(bm, stack=False, horizontal=True, height=260, x_label="",
-                     y_label="Expected failures a year", color=["#9AA7B0", "#C2571A"])
+        bml = bm.reset_index(names="mode").melt(id_vars="mode", var_name="when", value_name="n")
+        chart(alt.Chart(bml).mark_bar(cornerRadiusEnd=4, height=14).encode(
+            y=alt.Y("mode:N", title=None), yOffset="when:N",
+            x=alt.X("n:Q", title="Expected failures a year"),
+            color=alt.Color("when:N", scale=alt.Scale(domain=["Today", "This scenario"],
+                                                       range=["#CBD5E1", ui.RED]), legend=alt.Legend(title=None)),
+            tooltip=["mode:N", "when:N", alt.Tooltip("n:Q", format=",.0f")]), 260)
         verdict = plant.drift_verdict(drift)
         worst = drift.loc[drift["psi"].idxmax()]
         (st.error if worst["psi"] >= .25 else st.warning if worst["psi"] >= .1 else st.success)(
@@ -679,8 +948,16 @@ with tab_line:
         st.markdown('<div class="fm-lab">Where time goes today</div>', unsafe_allow_html=True)
         ut = stats0.set_index("station")[["busy", "down", "starved", "blocked"]] * 100
         ut.columns = ["Working", "Down", "Starved", "Blocked"]
-        st.bar_chart(ut, horizontal=True, height=250, x_label="", y_label="Share of time (%)",
-                     color=["#0E7C7B", "#C2571A", "#C9D2D8", "#D99A2B"])
+        utl = ut.reset_index().melt(id_vars="station", var_name="state", value_name="pct")
+        utl["ord"] = utl["state"].map({"Working": 0, "Down": 1, "Starved": 2, "Blocked": 3})
+        chart(alt.Chart(utl).mark_bar(height=26).encode(
+            y=alt.Y("station:N", title=None), x=alt.X("pct:Q", title="Share of time (%)", stack="normalize",
+                                                       axis=alt.Axis(format="%")),
+            color=alt.Color("state:N", scale=alt.Scale(domain=["Working", "Down", "Starved", "Blocked"],
+                                                        range=[ui.TEAL, ui.RED, "#CBD5E1", ui.AMBER]),
+                            legend=alt.Legend(title=None)),
+            order=alt.Order("ord:Q"),
+            tooltip=["station:N", "state:N", alt.Tooltip("pct:Q", format=".1f")]), 250)
 
     st.markdown('<div class="fm-lab" style="margin-top:.6rem">Backup plans, each added on '
                 'top of the previous one</div>', unsafe_allow_html=True)
@@ -789,3 +1066,7 @@ and they put a real ceiling on achievable recall.
                 st.markdown(f"{i}. {s}")
             st.markdown(f"**Safety:** {e['safety']}")
             st.caption("Procedure sources: " + "; ".join(e["sources"]))
+
+st.markdown('<div class="fm-foot">Foreman · AI-Enabled Predictive Maintenance Using Explainable Machine '
+            'Learning · Khush Hemant Patel · Supervisor Dr. Behin Elahi · ISE 298, San José State University'
+            '</div>', unsafe_allow_html=True)

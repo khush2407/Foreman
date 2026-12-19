@@ -1,0 +1,13 @@
+limit_um,policy,worn_cuts,life_used_pct
+120,condition-based,24,83.22959889349931
+120,condition-based + margin,0,35.54047791138013
+120,fixed interval,43,79.63256645883571
+135,condition-based,51,92.41725881825748
+135,condition-based + margin,0,57.222721378481936
+135,fixed interval,47,86.41358854533428
+150,condition-based,44,97.16403555012994
+150,condition-based + margin,0,67.52363912235047
+150,fixed interval,45,88.2108407550241
+165,condition-based,79,94.96644295302013
+165,condition-based + margin,31,87.90175912960906
+165,fixed interval,44,87.56538393446317

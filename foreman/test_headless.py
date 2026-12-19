@@ -324,6 +324,22 @@ check("app calls every layer",
       all(s in src_app for s in ("predict(", "write_work_order(",
                                  "schematic.render(", "what_if(", "retrieve")))
 
+print("\n[20] Real-world validation data (realdata/)")
+from foreman import realworld as rw
+check("real-data files are present", rw.available())
+if rw.available():
+    sd = rw.scania_scores()
+    check("Scania test set has 16,000 trucks and 375 failures", len(sd) == 16000 and int(sd.y.sum()) == 375)
+    tp, fp, fn, tn = rw.confusion(sd.y.to_numpy(), sd.p_xgb.to_numpy(), 0.03)
+    check("Scania cost at the training threshold is 8,660", fn * 500 + fp * 10 == 8660, fn * 500 + fp * 10)
+    ev = rw.metro_events("Isolation Forest")
+    check("Isolation Forest catches all four MetroPT-3 air leaks", int(ev["events"].detected.sum()) == 4)
+    check("about one false alarm a week or less", ev["fa_per_week"] < 1.0, f"{ev['fa_per_week']:.2f}")
+    pol = rw.phm_policy(6, 150, 18)
+    check("PHM c6 with a margin is changed before it is worn", pol["worn_cuts"] == 0, pol)
+    check("fixed interval runs c6 worn", pol["fixed_worn"] > 0, pol["fixed_worn"])
+check("app has the Real-world proof tab", "tab_real" in src_app and "rw.metro_events(" in src_app)
+
 print("\n" + "=" * 74)
 if FAILS:
     print(f"{len(FAILS)} FAILED: " + ", ".join(FAILS))

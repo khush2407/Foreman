@@ -116,44 +116,56 @@ sens = pd.DataFrame(sens); sens["saving_pct"] = 100 * (1 - sens.cost_opt / sens.
 sens.to_csv(RES / "phm2010_sensitivity.csv", index=False); print(sens.round(2).to_string())
 
 # ── 3. condition-based vs fixed-interval tool change ──────────────────────
-def path(n, a, b, c):
-    return a + b * np.power(n, c)
+def policies(limit):
+    life = {}
+    for c in (1, 4, 6):
+        d = F[F.cutter == c]
+        reached = d[d.vb >= limit]
+        life[c] = int(reached.cut.min()) if len(reached) else int(d.cut.max())
+    out = []
+    for c in (1, 4, 6):
+        d = F[F.cutter == c].reset_index(drop=True)
+        others = [q for q in (1, 4, 6) if q != c]
+        fixed_n = min(life[q] for q in others)    # safe interval learned from the other tools
+        # condition-based: change at the first cut where the LOCO wear estimate
+        # crosses the limit (XGBoost regression, no data from this cutter used)
+        est = loco_pred["XGBoost"][F.cutter.values == c]
+        cb = int(d.cut[np.argmax(est >= limit)]) if (est >= limit).any() else int(d.cut.max())
+        # with a safety margin = RMSE when one of the OTHER two cutters is held out
+        errs = []
+        for hold in others:
+            tr_m = F.cutter.values == [q for q in others if q != hold][0]
+            te_m = F.cutter.values == hold
+            pm = clone(regs["XGBoost"]).fit(X[tr_m], vb[tr_m]).predict(X[te_m])
+            errs.append(mean_squared_error(vb[te_m], pm) ** .5)
+        margin = float(np.mean(errs))
+        hit = est >= limit - margin
+        cbm = int(d.cut[np.argmax(hit)]) if hit.any() else int(d.cut.max())
+        for name, n in [("fixed interval", fixed_n), ("condition-based", cb),
+                        ("condition-based + margin", cbm)]:
+            out.append(dict(limit_um=limit, cutter=c, policy=name, change_at_cut=n,
+                            true_life=life[c], life_used_pct=100 * min(n, life[c]) / life[c],
+                            worn_cuts=max(0, n - life[c]),
+                            margin_um=margin if "margin" in name else 0.0))
+    return pd.DataFrame(out)
 
-life = {}
-for c in (1, 4, 6):
-    d = F[F.cutter == c]
-    reached = d[d.vb >= VB_LIMIT]
-    life[c] = int(reached.cut.min()) if len(reached) else int(d.cut.max())
-policy = []
-for c in (1, 4, 6):
-    d = F[F.cutter == c].reset_index(drop=True)
-    others = [q for q in (1, 4, 6) if q != c]
-    fixed_n = min(life[q] for q in others)        # safe interval learned from the other tools
-    # condition-based: change at the first cut where the LOCO wear estimate
-    # crosses the limit (XGBoost regression, no data from this cutter used)
-    est = loco_pred["XGBoost"][F.cutter.values == c]
-    cb = int(d.cut[np.argmax(est >= VB_LIMIT)]) if (est >= VB_LIMIT).any() else int(d.cut.max())
-    # condition-based with a safety margin: margin = RMSE the model gets when
-    # one of the OTHER two cutters is held out (no data from cutter c used)
-    a, b = others
-    errs = []
-    for hold in others:
-        tr_m = F.cutter.values == ([q for q in others if q != hold][0])
-        te_m = F.cutter.values == hold
-        pm = clone(regs["XGBoost"]).fit(X[tr_m], vb[tr_m]).predict(X[te_m])
-        errs.append(mean_squared_error(vb[te_m], pm) ** .5)
-    margin = float(np.mean(errs))
-    hit = est >= VB_LIMIT - margin
-    cbm = int(d.cut[np.argmax(hit)]) if hit.any() else int(d.cut.max())
-    true_life = life[c]
-    for name, n in [("fixed interval", fixed_n), ("condition-based", cb),
-                    (f"condition-based + margin", cbm)]:
-        policy.append(dict(cutter=c, policy=name, change_at_cut=n, true_life=true_life,
-                           life_used_pct=100 * min(n, true_life) / true_life,
-                           worn_cuts=max(0, n - true_life),
-                           margin_um=margin if "margin" in name else 0.0))
-policy = pd.DataFrame(policy); policy.to_csv(RES / "phm2010_policy.csv", index=False)
+policy = policies(VB_LIMIT); policy.to_csv(RES / "phm2010_policy.csv", index=False)
 print(policy.to_string())
+pol_all = pd.concat([policies(L) for L in (120, 135, 150, 165)])
+pol_sum = pol_all.groupby(["limit_um", "policy"]).agg(worn_cuts=("worn_cuts", "sum"),
+                                                     life_used_pct=("life_used_pct", "mean")).reset_index()
+pol_sum.to_csv(RES / "phm2010_policy_by_limit.csv", index=False)
+print(pol_sum.round(1).to_string())
+
+# data for the app's wear explorer
+APP = RES.parent / "app"; APP.mkdir(exist_ok=True)
+rnd_pred = np.zeros(len(vb))
+for a_, b_ in KFold(5, shuffle=True, random_state=SEED).split(X):
+    rnd_pred[b_] = clone(regs["XGBoost"]).fit(X.iloc[a_], vb[a_]).predict(X.iloc[b_])
+pd.DataFrame({"cutter": F.cutter, "cut": F.cut, "vb": vb.round(2),
+              "pred_loco": loco_pred["XGBoost"].round(2), "pred_random": rnd_pred.round(2),
+              "pred_rf": loco_pred["RandomForest"].round(2), "pred_ridge": loco_pred["Ridge"].round(2)}
+             ).to_csv(APP / "phm2010_predictions.csv", index=False)
 
 # ── 4. SHAP by sensor group ───────────────────────────────────────────────
 xgb = clone(regs["XGBoost"]).fit(X, vb)

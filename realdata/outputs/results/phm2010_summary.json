@@ -67,37 +67,37 @@
     {
       "model": "RandomForest",
       "split": "leave-one-cutter-out",
-      "rmse": 23.571515666853557,
+      "rmse": 23.57151566685356,
       "mae": 18.674017219912205,
       "r2": 0.6699990164224288
     },
     {
       "model": "RandomForest",
       "split": "random 5-fold",
-      "rmse": 3.2696078209494863,
-      "mae": 1.5359833277852466,
+      "rmse": 3.269607820949486,
+      "mae": 1.5359833277852464,
       "r2": 0.9936506167260639
     },
     {
       "model": "RandomForest",
       "split": "LOCO test c1",
       "rmse": 21.886642509983876,
-      "mae": 18.858436112713186,
+      "mae": 18.858436112713182,
       "r2": 0.37910377743245116
     },
     {
       "model": "RandomForest",
       "split": "LOCO test c4",
-      "rmse": 21.6905343055414,
-      "mae": 17.399757738695005,
-      "r2": 0.6831829301995408
+      "rmse": 21.690534305541405,
+      "mae": 17.39975773869501,
+      "r2": 0.6831829301995407
     },
     {
       "model": "RandomForest",
       "split": "LOCO test c6",
-      "rmse": 26.78329056853296,
+      "rmse": 26.783290568532962,
       "mae": 19.763857808328417,
-      "r2": 0.6712079458568063
+      "r2": 0.6712079458568062
     },
     {
       "model": "XGBoost",
@@ -163,6 +163,7 @@
   ],
   "policy": [
     {
+      "limit_um": 150,
       "cutter": 1,
       "policy": "fixed interval",
       "change_at_cut": 221,
@@ -172,6 +173,7 @@
       "margin_um": 0.0
     },
     {
+      "limit_um": 150,
       "cutter": 1,
       "policy": "condition-based",
       "change_at_cut": 251,
@@ -181,6 +183,7 @@
       "margin_um": 0.0
     },
     {
+      "limit_um": 150,
       "cutter": 1,
       "policy": "condition-based + margin",
       "change_at_cut": 215,
@@ -190,6 +193,7 @@
       "margin_um": 29.82482317184159
     },
     {
+      "limit_um": 150,
       "cutter": 4,
       "policy": "fixed interval",
       "change_at_cut": 221,
@@ -199,6 +203,7 @@
       "margin_um": 0.0
     },
     {
+      "limit_um": 150,
       "cutter": 4,
       "policy": "condition-based",
       "change_at_cut": 263,
@@ -208,6 +213,7 @@
       "margin_um": 0.0
     },
     {
+      "limit_um": 150,
       "cutter": 4,
       "policy": "condition-based + margin",
       "change_at_cut": 193,
@@ -217,6 +223,7 @@
       "margin_um": 25.327371539595184
     },
     {
+      "limit_um": 150,
       "cutter": 6,
       "policy": "fixed interval",
       "change_at_cut": 266,
@@ -226,6 +233,7 @@
       "margin_um": 0.0
     },
     {
+      "limit_um": 150,
       "cutter": 6,
       "policy": "condition-based",
       "change_at_cut": 265,
@@ -235,6 +243,7 @@
       "margin_um": 0.0
     },
     {
+      "limit_um": 150,
       "cutter": 6,
       "policy": "condition-based + margin",
       "change_at_cut": 112,
