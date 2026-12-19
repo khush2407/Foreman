@@ -1,0 +1,264 @@
+{
+  "clean": {
+    "cuts": 945,
+    "per_cutter": {
+      "1": 315,
+      "4": 315,
+      "6": 315
+    },
+    "vb_range": {
+      "1": {
+        "min": 48.9,
+        "max": 172.7
+      },
+      "4": {
+        "min": 31.4,
+        "max": 210.9
+      },
+      "6": {
+        "min": 62.8,
+        "max": 234.7
+      }
+    },
+    "features": 95,
+    "samples_per_cut_median": 219875.0
+  },
+  "vb_limit_um": 150,
+  "costs": {
+    "fp": 1,
+    "fn": 10
+  },
+  "regression": [
+    {
+      "model": "Ridge",
+      "split": "leave-one-cutter-out",
+      "rmse": 38.037046510636074,
+      "mae": 30.38062827657516,
+      "r2": 0.1406822320215334
+    },
+    {
+      "model": "Ridge",
+      "split": "random 5-fold",
+      "rmse": 3.9083196068442203,
+      "mae": 2.7448673591947195,
+      "r2": 0.9909276382420971
+    },
+    {
+      "model": "Ridge",
+      "split": "LOCO test c1",
+      "rmse": 26.445746450394058,
+      "mae": 23.404479736559214,
+      "r2": 0.09349043976065663
+    },
+    {
+      "model": "Ridge",
+      "split": "LOCO test c4",
+      "rmse": 22.408752448260618,
+      "mae": 20.329239084983918,
+      "r2": 0.6618546415598471
+    },
+    {
+      "model": "Ridge",
+      "split": "LOCO test c6",
+      "rmse": 56.0260745559683,
+      "mae": 47.40816600818235,
+      "r2": -0.43871190508542424
+    },
+    {
+      "model": "RandomForest",
+      "split": "leave-one-cutter-out",
+      "rmse": 23.571515666853557,
+      "mae": 18.674017219912205,
+      "r2": 0.6699990164224288
+    },
+    {
+      "model": "RandomForest",
+      "split": "random 5-fold",
+      "rmse": 3.2696078209494863,
+      "mae": 1.5359833277852466,
+      "r2": 0.9936506167260639
+    },
+    {
+      "model": "RandomForest",
+      "split": "LOCO test c1",
+      "rmse": 21.886642509983876,
+      "mae": 18.858436112713186,
+      "r2": 0.37910377743245116
+    },
+    {
+      "model": "RandomForest",
+      "split": "LOCO test c4",
+      "rmse": 21.6905343055414,
+      "mae": 17.399757738695005,
+      "r2": 0.6831829301995408
+    },
+    {
+      "model": "RandomForest",
+      "split": "LOCO test c6",
+      "rmse": 26.78329056853296,
+      "mae": 19.763857808328417,
+      "r2": 0.6712079458568063
+    },
+    {
+      "model": "XGBoost",
+      "split": "leave-one-cutter-out",
+      "rmse": 22.455151171358885,
+      "mae": 16.347612927800387,
+      "r2": 0.7005169945662768
+    },
+    {
+      "model": "XGBoost",
+      "split": "random 5-fold",
+      "rmse": 2.580751773741317,
+      "mae": 1.4268597443419517,
+      "r2": 0.9960442149435695
+    },
+    {
+      "model": "XGBoost",
+      "split": "LOCO test c1",
+      "rmse": 16.504769433937934,
+      "mae": 13.136000097697266,
+      "r2": 0.6469146873407742
+    },
+    {
+      "model": "XGBoost",
+      "split": "LOCO test c4",
+      "rmse": 19.504303023890007,
+      "mae": 15.650995084441996,
+      "r2": 0.743829601512452
+    },
+    {
+      "model": "XGBoost",
+      "split": "LOCO test c6",
+      "rmse": 29.323645610165254,
+      "mae": 20.255843601261905,
+      "r2": 0.6058791851529255
+    }
+  ],
+  "classification_summary": [
+    {
+      "model": "LogReg",
+      "cost_opt": 305.0,
+      "cost_050": 107.0,
+      "fn_opt": 19,
+      "fp_opt": 115,
+      "saving_pct": -185.0467289719626
+    },
+    {
+      "model": "RandomForest",
+      "cost_opt": 78.0,
+      "cost_050": 462.0,
+      "fn_opt": 0,
+      "fp_opt": 78,
+      "saving_pct": 83.11688311688312
+    },
+    {
+      "model": "XGBoost",
+      "cost_opt": 214.0,
+      "cost_050": 493.0,
+      "fn_opt": 0,
+      "fp_opt": 214,
+      "saving_pct": 56.5922920892495
+    }
+  ],
+  "policy": [
+    {
+      "cutter": 1,
+      "policy": "fixed interval",
+      "change_at_cut": 221,
+      "true_life": 271,
+      "life_used_pct": 81.54981549815498,
+      "worn_cuts": 0,
+      "margin_um": 0.0
+    },
+    {
+      "cutter": 1,
+      "policy": "condition-based",
+      "change_at_cut": 251,
+      "true_life": 271,
+      "life_used_pct": 92.619926199262,
+      "worn_cuts": 0,
+      "margin_um": 0.0
+    },
+    {
+      "cutter": 1,
+      "policy": "condition-based + margin",
+      "change_at_cut": 215,
+      "true_life": 271,
+      "life_used_pct": 79.33579335793358,
+      "worn_cuts": 0,
+      "margin_um": 29.82482317184159
+    },
+    {
+      "cutter": 4,
+      "policy": "fixed interval",
+      "change_at_cut": 221,
+      "true_life": 266,
+      "life_used_pct": 83.0827067669173,
+      "worn_cuts": 0,
+      "margin_um": 0.0
+    },
+    {
+      "cutter": 4,
+      "policy": "condition-based",
+      "change_at_cut": 263,
+      "true_life": 266,
+      "life_used_pct": 98.87218045112782,
+      "worn_cuts": 0,
+      "margin_um": 0.0
+    },
+    {
+      "cutter": 4,
+      "policy": "condition-based + margin",
+      "change_at_cut": 193,
+      "true_life": 266,
+      "life_used_pct": 72.55639097744361,
+      "worn_cuts": 0,
+      "margin_um": 25.327371539595184
+    },
+    {
+      "cutter": 6,
+      "policy": "fixed interval",
+      "change_at_cut": 266,
+      "true_life": 221,
+      "life_used_pct": 100.0,
+      "worn_cuts": 45,
+      "margin_um": 0.0
+    },
+    {
+      "cutter": 6,
+      "policy": "condition-based",
+      "change_at_cut": 265,
+      "true_life": 221,
+      "life_used_pct": 100.0,
+      "worn_cuts": 44,
+      "margin_um": 0.0
+    },
+    {
+      "cutter": 6,
+      "policy": "condition-based + margin",
+      "change_at_cut": 112,
+      "true_life": 221,
+      "life_used_pct": 50.678733031674206,
+      "worn_cuts": 0,
+      "margin_um": 17.737997042604178
+    }
+  ],
+  "sensor_groups": {
+    "Force": 0.5321787595748901,
+    "Vibration": 0.4548809826374054,
+    "Acoustic emission": 0.01294025406241417
+  },
+  "shap_top": {
+    "Fx_band_2_5k": 14.058268547058105,
+    "Vx_std": 6.780252456665039,
+    "Vz_rms": 2.7837159633636475,
+    "Fy_band_10_25k": 2.276076555252075,
+    "Vz_std": 1.7989777326583862,
+    "Fy_band_5_10k": 1.2893315553665161,
+    "Vx_p2p": 1.1693507432937622,
+    "V_res_rms": 0.9812094569206238,
+    "Vx_rms": 0.9805644154548645,
+    "Fz_kurt": 0.8306620121002197
+  }
+}

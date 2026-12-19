@@ -1,0 +1,55 @@
+======================================================================
+METROPT-3 - real air compressor, 4 documented failures
+======================================================================
+           model  lead_h  test_failure  threshold  detected  lead_time_h  false_alarms  fa_per_week  window_pr_auc
+0         LogReg       6             1       0.71      True       -18.33            18         1.28           0.03
+1         LogReg       6             2       1.00     False          NaN             0         0.00           0.05
+2         LogReg       6             3       1.00      True       -34.33             2         0.58           0.21
+3         LogReg       6             4       1.00     False          NaN             0         0.00           0.00
+4   RandomForest       6             1       0.11      True        -0.67            17         1.21           0.21
+5   RandomForest       6             2       0.33      True         0.00             3         0.88           0.10
+6   RandomForest       6             3       0.29     False          NaN             1         0.29           0.38
+7   RandomForest       6             4       0.22     False          NaN             2         0.21           0.02
+8        XGBoost       6             1       0.02      True        -0.67            25         1.78           0.22
+9        XGBoost       6             2       0.23      True         0.00             5         1.47           0.10
+10       XGBoost       6             3       0.01      True        -0.50             1         0.29           0.78
+11       XGBoost       6             4       0.08     False          NaN             5         0.53           0.01
+              detected  median_lead_h  false_alarms  fa_per_week  window_pr_auc  cost  run_to_failure_cost
+model                                                                                                     
+LogReg               2         -26.33            20         0.46           0.07   120                  200
+RandomForest         2          -0.33            23         0.65           0.18   123                  200
+XGBoost              3          -0.50            36         1.01           0.28    86                  200
+                    model  test_failure  detected  lead_time_h  false_alarms  fa_per_week  window_pr_auc
+0         IsolationForest             1      True        -0.50             9         0.64           0.54
+1  Rule: loaded >= 30 min             1      True        -1.00            11         0.78           0.33
+2         IsolationForest             2      True        -0.83             5         1.47           0.06
+3  Rule: loaded >= 30 min             2      True        -0.33             8         2.35           0.08
+4         IsolationForest             3      True        -2.33             3         0.87           0.73
+5  Rule: loaded >= 30 min             3      True        -0.33             4         1.15           0.36
+6         IsolationForest             4      True        -0.17             3         0.32           0.36
+7  Rule: loaded >= 30 min             4      True        -0.50             5         0.53           0.56
+                        detected  median_lead_h  false_alarms  fa_per_week  window_pr_auc  cost
+model                                                                                          
+IsolationForest                4          -0.67            20         0.82           0.42    20
+Rule: loaded >= 30 min         4          -0.42            28         1.20           0.33    28
+   lead_h  detected  median_lead_h  false_alarms  window_pr_auc
+0       1         3       0.000000            14       0.342263
+1       3         3      -0.166667            22       0.312218
+2       6         3      -0.500000            36       0.279699
+3      12         3       0.000000            57       0.155522
+4      24         3      -0.500000            20       0.103312
+         Oil_temperature_mean  Motor_current_mean  ...  Reservoirs_mean  H1_mean
+2020-02                  2.79                1.61  ...             0.06     0.89
+2020-03                  0.00                0.00  ...             0.00     0.00
+2020-04                  0.31                0.06  ...             0.04     0.05
+2020-05                  0.09                0.14  ...             0.12     0.05
+2020-06                  1.02                0.21  ...             0.22     0.16
+2020-07                  1.48                0.25  ...             0.14     0.16
+2020-08                  1.38                0.38  ...             0.17     0.31
+
+[7 rows x 6 columns]
+    saved  figures/metropt3_timeline.png + .pdf
+    saved  figures/metropt3_events.png + .pdf
+    saved  figures/metropt3_drift.png + .pdf
+    saved  figures/metropt3_shap.png + .pdf
+    saved  results/metropt3_summary.json

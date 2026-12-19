@@ -1,0 +1,6 @@
+# raw downloads are large (PHM 2010 alone is ~7 GB) - fetch with download.py
+data/raw/
+# per-cutter partial files (merged into phm2010_features.csv.gz)
+data/clean/phm2010_c*.csv.gz
+__pycache__/
+.DS_Store

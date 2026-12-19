@@ -1,0 +1,139 @@
+{
+  "clean": {
+    "raw_rows": 1516948,
+    "rows_after_dedup": 1516948,
+    "start": "2020-02-01 00:00:00",
+    "end": "2020-09-01 03:59:50",
+    "median_step_s": 10.0,
+    "gaps_over_10min": 230,
+    "longest_gap_h": 48.0327777778,
+    "analog": [
+      "TP2",
+      "TP3",
+      "H1",
+      "DV_pressure",
+      "Reservoirs",
+      "Oil_temperature",
+      "Motor_current"
+    ],
+    "digital": [
+      "COMP",
+      "DV_eletric",
+      "Towers",
+      "MPG",
+      "LPS",
+      "Pressure_switch",
+      "Oil_level",
+      "Caudal_impulses"
+    ],
+    "missing_values": 0,
+    "windows_total": 30696,
+    "windows_kept": 25364
+  },
+  "lead_h": 6,
+  "costs": {
+    "miss": 50,
+    "false_alarm": 1
+  },
+  "summary": [
+    {
+      "model": "LogReg",
+      "detected": 2,
+      "median_lead_h": -26.333333333333336,
+      "false_alarms": 20,
+      "fa_per_week": 0.464089334360243,
+      "window_pr_auc": 0.07495836113593603,
+      "cost": 120,
+      "run_to_failure_cost": 200
+    },
+    {
+      "model": "RandomForest",
+      "detected": 2,
+      "median_lead_h": -0.3333333333333333,
+      "false_alarms": 23,
+      "fa_per_week": 0.6470053794545837,
+      "window_pr_auc": 0.17749059226130834,
+      "cost": 123,
+      "run_to_failure_cost": 200
+    },
+    {
+      "model": "XGBoost",
+      "detected": 3,
+      "median_lead_h": -0.5,
+      "false_alarms": 36,
+      "fa_per_week": 1.0148574735967388,
+      "window_pr_auc": 0.27969893997380507,
+      "cost": 86,
+      "run_to_failure_cost": 200
+    }
+  ],
+  "baselines": [
+    {
+      "model": "IsolationForest",
+      "detected": 4,
+      "median_lead_h": -0.6666666666666667,
+      "false_alarms": 20,
+      "fa_per_week": 0.8222075735917502,
+      "window_pr_auc": 0.4223270627104775,
+      "cost": 20
+    },
+    {
+      "model": "Rule: loaded >= 30 min",
+      "detected": 4,
+      "median_lead_h": -0.41666666666666663,
+      "false_alarms": 28,
+      "fa_per_week": 1.2026779086238266,
+      "window_pr_auc": 0.3323457549593394,
+      "cost": 28
+    }
+  ],
+  "lead_sensitivity": [
+    {
+      "lead_h": 1,
+      "detected": 3,
+      "median_lead_h": 0.0,
+      "false_alarms": 14,
+      "window_pr_auc": 0.34226270402274517
+    },
+    {
+      "lead_h": 3,
+      "detected": 3,
+      "median_lead_h": -0.16666666666666666,
+      "false_alarms": 22,
+      "window_pr_auc": 0.3122180727742006
+    },
+    {
+      "lead_h": 6,
+      "detected": 3,
+      "median_lead_h": -0.5,
+      "false_alarms": 36,
+      "window_pr_auc": 0.27969893997380507
+    },
+    {
+      "lead_h": 12,
+      "detected": 3,
+      "median_lead_h": 0.0,
+      "false_alarms": 57,
+      "window_pr_auc": 0.15552186337651727
+    },
+    {
+      "lead_h": 24,
+      "detected": 3,
+      "median_lead_h": -0.5,
+      "false_alarms": 20,
+      "window_pr_auc": 0.10331202664891326
+    }
+  ],
+  "shap_top": {
+    "venting_frac_24h": 1.467913031578064,
+    "comp_starts_24h": 1.0163627862930298,
+    "Oil_temperature_min": 1.0034123659133911,
+    "Oil_temperature_mean_24h": 0.9058196544647217,
+    "Oil_temperature_mean": 0.7184599041938782,
+    "TP3_min_24h": 0.6715584397315979,
+    "venting_frac_6h": 0.6557502150535583,
+    "idle_leak_bar_per_h_24h": 0.6353988647460938,
+    "DV_pressure_max": 0.5515970587730408,
+    "Oil_temperature_mean_6h": 0.46560734510421753
+  }
+}

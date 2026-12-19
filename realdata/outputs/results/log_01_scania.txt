@@ -1,0 +1,42 @@
+======================================================================
+SCANIA APS - real fleet data, official cost model
+======================================================================
+{'train_rows': 60000, 'test_rows': 16000, 'train_pos': 1000, 'test_pos': 375, 'raw_features': 170, 'constant_dropped': ['cd_000'], 'features_used': 170, 'cols_over_50pct_missing': 8, 'overall_missing_pct': 8.376124260355029}
+mean missing values per row: neg 13.9  pos 29.1
+  CV LogReg        PR-AUC 0.734
+  CV RandomForest  PR-AUC 0.849
+  CV XGBoost       PR-AUC 0.891
+                         0             1        2
+model               LogReg  RandomForest  XGBoost
+cv_pr_auc            0.734         0.849    0.891
+test_pr_auc          0.799         0.892    0.927
+test_roc_auc         0.979         0.993    0.995
+brier                0.022         0.007    0.006
+ece                  0.055         0.003    0.005
+t_chosen_on_train    0.375          0.04     0.03
+cost_at_050        18180.0       62240.0  25860.0
+recall_050           0.923         0.669    0.867
+fp_050                 368            24       86
+cost_at_opt        17220.0       10560.0   8660.0
+recall_opt           0.933         0.973    0.979
+fp_opt                 472           556      466
+fn_opt                  25            10        8
+precision_opt        0.426         0.396    0.441
+oracle_t             0.235         0.045     0.02
+oracle_cost        14750.0       10340.0   7620.0
+saving_vs_050_pct    5.281        83.033   66.512
+no_model_cost       187500        187500   187500
+check_all_cost      160000        160000   160000
+best=XGBoost  cost@opt CI (6069.75, 11890.5)  cost@0.5 CI (19288.5, 33421.5)  saving CI (0.5333013955093029, 0.7588667304278894)
+   fn_fp_ratio  threshold  cost_opt  cost_050  saving_pct  recall
+0            5      0.285    3220.0    3360.0       4.167   0.904
+1           10      0.165    4620.0    5860.0      21.160   0.928
+2           20      0.095    7180.0   10860.0      33.886   0.939
+3           50      0.030    8660.0   25860.0      66.512   0.979
+4          100      0.015   10430.0   50860.0      79.493   0.989
+5          200      0.005   15160.0  100860.0      84.969   0.995
+    saved  figures/scania_pr_curves.png + .pdf
+    saved  figures/scania_cost_curve.png + .pdf
+    saved  figures/scania_calibration.png + .pdf
+    saved  figures/scania_shap.png + .pdf
+    saved  results/scania_summary.json

@@ -1,0 +1,106 @@
+{
+  "clean": {
+    "train_rows": 60000,
+    "test_rows": 16000,
+    "train_pos": 1000,
+    "test_pos": 375,
+    "raw_features": 170,
+    "constant_dropped": [
+      "cd_000"
+    ],
+    "features_used": 170,
+    "cols_over_50pct_missing": 8,
+    "overall_missing_pct": 8.376124260355029
+  },
+  "missing_per_row": {
+    "neg": 13.902186440677966,
+    "pos": 29.11
+  },
+  "best_model": "XGBoost",
+  "threshold": 0.03,
+  "cost_opt_ci": [
+    6069.75,
+    11890.5
+  ],
+  "cost_050_ci": [
+    19288.5,
+    33421.5
+  ],
+  "saving_ci": [
+    0.5333013955093029,
+    0.7588667304278894
+  ],
+  "pr_auc_ci": [
+    0.9037279713257884,
+    0.946054823148144
+  ],
+  "shap_top10_share": 0.3725641369819641,
+  "results": [
+    {
+      "model": "LogReg",
+      "cv_pr_auc": 0.7344473649157754,
+      "test_pr_auc": 0.7988706421283368,
+      "test_roc_auc": 0.9790260053333335,
+      "brier": 0.022099260089317896,
+      "ece": 0.05477458309540073,
+      "t_chosen_on_train": 0.375,
+      "cost_at_050": 18180.0,
+      "recall_050": 0.9226666666666666,
+      "fp_050": 368,
+      "cost_at_opt": 17220.0,
+      "recall_opt": 0.9333333333333333,
+      "fp_opt": 472,
+      "fn_opt": 25,
+      "precision_opt": 0.4257907542579075,
+      "oracle_t": 0.235,
+      "oracle_cost": 14750.0,
+      "saving_vs_050_pct": 5.280528052805278,
+      "no_model_cost": 187500,
+      "check_all_cost": 160000
+    },
+    {
+      "model": "RandomForest",
+      "cv_pr_auc": 0.8490357704960401,
+      "test_pr_auc": 0.8917528604969129,
+      "test_roc_auc": 0.9933252266666668,
+      "brier": 0.007076816426161641,
+      "ece": 0.003471021902900431,
+      "t_chosen_on_train": 0.04,
+      "cost_at_050": 62240.0,
+      "recall_050": 0.6693333333333333,
+      "fp_050": 24,
+      "cost_at_opt": 10560.0,
+      "recall_opt": 0.9733333333333334,
+      "fp_opt": 556,
+      "fn_opt": 10,
+      "precision_opt": 0.3963083604777416,
+      "oracle_t": 0.045,
+      "oracle_cost": 10340.0,
+      "saving_vs_050_pct": 83.03341902313625,
+      "no_model_cost": 187500,
+      "check_all_cost": 160000
+    },
+    {
+      "model": "XGBoost",
+      "cv_pr_auc": 0.8911524512859952,
+      "test_pr_auc": 0.9265473533402308,
+      "test_roc_auc": 0.9949830826666666,
+      "brier": 0.006127993110567331,
+      "ece": 0.004932535445173926,
+      "t_chosen_on_train": 0.03,
+      "cost_at_050": 25860.0,
+      "recall_050": 0.8666666666666667,
+      "fp_050": 86,
+      "cost_at_opt": 8660.0,
+      "recall_opt": 0.9786666666666667,
+      "fp_opt": 466,
+      "fn_opt": 8,
+      "precision_opt": 0.44057623049219685,
+      "oracle_t": 0.02,
+      "oracle_cost": 7620.0,
+      "saving_vs_050_pct": 66.51198762567671,
+      "no_model_cost": 187500,
+      "check_all_cost": 160000
+    }
+  ]
+}

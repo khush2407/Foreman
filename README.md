@@ -10,12 +10,19 @@ Predicts machine failure from six sensor readings, explains which reading caused
 |---|---|
 | `pdm/` | The analysis pipeline: 10 stages from data understanding to reliability, root cause, spare parts and the production line. `bash run_all.sh` runs everything and writes figures and tables to `pdm/outputs/`. |
 | `foreman/` | **Foreman**, the web app: Single cycle, Score a shift, Reliability, Demand & spares, Production line, How it works. |
+| `realdata/` | **Real-data validation**: the same evaluation protocol on three public real datasets (Scania APS trucks, MetroPT-3 metro compressor, PHM 2010 CNC milling) plus AI4I under the same harness. See `realdata/README.md`. |
 
 ## Results (AI4I 2020, 10,000 cycles)
 
 - XGBoost at a cost-optimal alarm threshold of 0.42: 91.2% of failures caught, 45.9% precision
 - Projected cost $971,000 a year against $4,080,000 for run-to-failure: $3,109,000 saved (76.2%)
 - 120 tool lifetimes in the data: Weibull shape 18.4 (strong wear-out), B10 life 206 min, cost-optimal tool change at about 179 min
+
+## Real-data validation (Scania APS, MetroPT-3, PHM 2010)
+
+- Scania APS (official test set, operator's costs): cost-optimal threshold cuts cost 67% vs 0.50 (95% CI 53-76%); total 8,660 vs 9,920 for the IDA 2016 winner
+- MetroPT-3 (4 real air-leak failures): Isolation Forest caught all 4, median 40 min after onset, 0.8 false alarms a week
+- PHM 2010 (3 cutters run to wear): wear RMSE 22.5 µm on an unseen cutter; a random split reports 2.6 µm, 8.7x too optimistic
 
 ## Run it locally
 
