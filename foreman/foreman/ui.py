@@ -140,6 +140,8 @@ div[data-testid="stExpander"] details { border-radius: 12px; }
 .fm-ds .ttl { font-size:.74rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; opacity:.85; padding-right:64px; }
 .fm-ds .meta { font-size:.75rem; opacity:.72; margin-top:12px; border-top:1px solid rgba(255,255,255,.18); padding-top:9px; }
 .fm-ds svg.ico { position:absolute; right:14px; top:14px; opacity:.25; }
+@media (max-width: 1350px) { .fm-ds svg.ico { display:none; } .fm-ds .ttl { padding-right:0 !important; }
+  .fm-ds .big { font-size:1.8rem; } }
 .fm-stat { display:flex; gap:10px; flex-wrap:wrap; margin-top:.4rem; }
 .fm-chip { display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px;
   font-size:.78rem; font-weight:600; background:#F1F5F9; color:#334155; border:1px solid #E2E8F0; }
